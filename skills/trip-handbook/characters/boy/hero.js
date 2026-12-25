@@ -1,6 +1,8 @@
 const F=require(process.env.HANDBOOK+'/tools/flat.js'),{INK,path,rect,circle,oval,line,g,layer,halo}=F;
-const X=960,Y=838,FS={};
-const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;const q=g(`translate(${X} ${Y})`,s),p=[X+px,Y+py];layer('hero'+name,[X+x,Y+y,w,h],q,p);layer('o_hero'+name,[X+x-26,Y+y-26,w+52,h+52],halo(q,34),p)};
+const X=960,Y=838,SIZE=1,FS={};
+const bold=Math.min(1.7,Math.max(1,.85/SIZE)),thick=s=>s.replace(/stroke-width="([\d.]+)"/g,(m,w)=>`stroke-width="${+(w*(w<8?1+(bold-1)*.4:bold)).toFixed(1)}"`);
+const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;if(SIZE<.6&&name==='Dangle')return;const q=g(`translate(${X} ${Y}) scale(${SIZE})`,thick(s)),k=SIZE,p=[X+px*k,Y+py*k],m=10*k;
+ layer('hero'+name,[X+x*k-m,Y+y*k-m,w*k+m*2,h*k+m*2],q,p);layer('o_hero'+name,[X+(x-32)*k,Y+(y-32)*k,(w+64)*k,(h+64)*k],halo(q,34),p)};
 const SK='#f6c79e',HA='#2f2a3a',GR='#46b26b',GD='#2f8a4e',RED='#e5342c',RD='#b3231d',NV='#2f4a7a',WH='#fffaf0',YE='#ffc81f',BR='#a8683a',BRD='#7f4a26';
 const leg=`${path('M-14 0V50H14V0Z',SK)}${path('M-15 38H15V54H-15Z',WH,7)}${path('M-22 -8H24L22 24H-20Z',NV)}${path('M-22 48H18Q26 58 44 60 52 64 50 74 50 82 42 82H-20Q-26 82-26 74Z','#3d7be0')}${line('M-24 73H48',8,'#fff')}${line('M4 52l8 8M14 50l8 8',5,'#fff')}${path('M-22 48H18Q26 58 44 60 52 64 50 74 50 82 42 82H-20Q-26 82-26 74Z')}`;
 for(const [n,x] of[['LegF',17],['LegB',-17]])part(n,[x-40,-106,104,120],g(`translate(${x} -84)`,leg),[x,-84]);
@@ -16,4 +18,5 @@ ${path('M16 -408Q112 -402 118 -312 114 -230 26 -222-64 -228-68 -312-64 -398 16 -
 ${oval(-6,-294,10,14,INK,0)}${oval(80,-294,10,14,INK,0)}${circle(-2,-300,4,'#fff',0)}${circle(84,-300,4,'#fff',0)}<circle cx="-4" cy="-292" r="29" fill="#fff" fill-opacity=".25" stroke="${INK}" stroke-width="7"/><circle cx="82" cy="-292" r="29" fill="#fff" fill-opacity=".25" stroke="${INK}" stroke-width="7"/>${line('M25 -294Q39 -304 53 -294M-33 -296L-52 -300',7)}
 ${oval(-24,-254,13,8,'#ff9878',0)}${oval(98,-254,10,8,'#ff9878',0)}${line('M36 -272q7 5 11 -1',5)}${line('M20 -252Q40 -234 60 -254',7)}
 ${path('M-92 -346Q-92 -460 18 -462 124 -458 126 -354 20 -388-92 -346Z',RED,10)}${path('M46 -372Q140 -384 190 -340 184 -322 156 -326 112 -346 44 -346Z',RD,10)}${line('M18 -460Q-10 -420-10 -370',6,RD)}${circle(18,-462,9,RD,7)}${path('M50 -434L57 -419 73 -417 61 -406 64 -390 50 -398 36 -390 39 -406 27 -417 43 -419Z','#fff',0)}`,[8,-226]);
+FS.face=[26,-330,122];
 module.exports=FS;

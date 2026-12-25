@@ -1,4 +1,4 @@
-const F=require(process.env.HANDBOOK+'/tools/flat.js'),{path,rect,circle,line,layer,cloud,pine}=F;
+const F=require(process.env.HANDBOOK+'/tools/flat.js'),{path,rect,circle,line,put,layer,cloud,pine}=F;
 const full=[380,0,1160,1080],X0=380,X1=1540;
 const sky=(n,a,b)=>layer(n,full,`<rect x="380" width="1160" height="1080" fill="${a}"/>${path('M380 0H1540V200Q1240 300 960 220T380 250Z',b,0)}`);
 const hills=(n,a,b)=>layer(n,full,`${path('M380 660Q560 540 780 640T1180 600 1540 640V900H380Z',a)}${path('M380 740Q640 660 900 720T1540 700V900H380Z',b)}`);
@@ -11,9 +11,10 @@ layer('treeA',[300,540,240,270],pine(420,800,1.05,'#1f8a6d',false));layer('treeB
 layer('house',[700,560,300,250],`${rect(740,680,220,120,3,'#fff4e0')}${path('M716 690L850 590 984 690Z','#e5342c')}${rect(770,716,50,46,5,'#bfe9ff',8)}${rect(872,716,50,84,4,'#7a4a2b',8)}`);
 ground('grass','#a5dc8c','#8fcf78');
 for(const [n,x] of[['tuftA',420],['tuftB',760],['tuftC',1250]])layer(n,[x-40,820,80,50],line(`M${x-24} 862l-6-22M${x} 862v-32M${x+24} 862l6-22`,8,'#4f9e52'));
-require('./hero.js');
+const H=require('./hero.js');
+const peek=(x,y,w,h)=>{const [a,b,r]=H.face,k=h*.5/r;return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${put(x+w/2-a*k,y+h*.54-b*k,H.Head,k)}</svg>`};
 ground('rail','#c98a4b','#a86f38',`${line('M380 812H1540',14,'#5b6b80')}${line('M380 804H1540M380 822H1540',5)}`);
-layer('train',[430,560,960,260],`${path('M450 600H1180Q1300 606 1360 712 1372 770 1330 780H450Z','#fff',10)}${path('M455 716H1360Q1366 770 1328 775H455Z','#2f6be0',0)}${line('M450 714H1360',8)}${[490,610,730,850,970].map(x=>rect(x,632,94,58,10,'#d6f1ff',8)).join('')}${path('M1190 632Q1262 640 1306 700H1190Z','#2b4a73',8)}${path('M450 600H1180Q1300 606 1360 712 1372 770 1330 780H450Z','none',10)}${[540,620,1020,1100,1240].map(x=>circle(x,790,20,'#5b6b80',9)).join('')}`);
+layer('train',[430,560,960,260],`${path('M450 600H1180Q1300 606 1360 712 1372 770 1330 780H450Z','#fff',10)}${path('M455 716H1360Q1366 770 1328 775H455Z','#2f6be0',0)}${line('M450 714H1360',8)}${[490,610,730,850,970].map(x=>rect(x,622,94,74,10,'#d6f1ff',8)).join('')}${peek(854,626,86,66)}${rect(850,622,94,74,10,'none',8)}${path('M1190 632Q1262 640 1306 700H1190Z','#2b4a73',8)}${path('M450 600H1180Q1300 606 1360 712 1372 770 1330 780H450Z','none',10)}${[540,620,1020,1100,1240].map(x=>circle(x,790,20,'#5b6b80',9)).join('')}`);
 layer('island',full,`${path('M420 690Q520 560 660 600T860 690Z','#6dbb66')}${path('M1040 690Q1180 580 1300 630T1500 690Z','#57a85c')}`);
 layer('sea',full,`${path('M380 690H1540V1080H380Z','#1fa3b5')}${[[460,740,90],[1240,730,110],[620,850,120],[1100,860,140],[840,900,100]].map(([x,y,w])=>line(`M${x} ${y}q${w/4}-14 ${w/2} 0t${w/2} 0`,8,'#a8e8ec')).join('')}`);
 layer('boat',[660,470,620,350],`${rect(860,560,250,130,12,'#fff')}${[884,956,1028].map(x=>rect(x,590,56,46,8,'#d6f1ff',8)).join('')}${path('M900 560V490H964V560Z','#e5342c')}${path('M690 684H1252Q1226 800 1140 806H790Q716 800 690 684Z','#e5342c',10)}${path('M696 690H1246L1238 722H706Z','#fff',0)}${line('M704 724H1238',8)}${path('M690 684H1252Q1226 800 1140 806H790Q716 800 690 684Z','none',10)}`);

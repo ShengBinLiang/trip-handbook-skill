@@ -1,6 +1,8 @@
 const F=require(process.env.HANDBOOK+'/tools/flat.js'),{INK,path,rect,circle,oval,line,g,layer,halo}=F;
-const X=960,Y=838,FS={};
-const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;const q=g(`translate(${X} ${Y})`,s),p=[X+px,Y+py];layer('hero'+name,[X+x,Y+y,w,h],q,p);layer('o_hero'+name,[X+x-26,Y+y-26,w+52,h+52],halo(q,34),p)};
+const X=960,Y=838,SIZE=1,FS={};
+const bold=Math.min(1.7,Math.max(1,.85/SIZE)),thick=s=>s.replace(/stroke-width="([\d.]+)"/g,(m,w)=>`stroke-width="${+(w*(w<8?1+(bold-1)*.4:bold)).toFixed(1)}"`);
+const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;if(SIZE<.6&&name==='Dangle')return;const q=g(`translate(${X} ${Y}) scale(${SIZE})`,thick(s)),k=SIZE,p=[X+px*k,Y+py*k],m=10*k;
+ layer('hero'+name,[X+x*k-m,Y+y*k-m,w*k+m*2,h*k+m*2],q,p);layer('o_hero'+name,[X+(x-32)*k,Y+(y-32)*k,(w+64)*k,(h+64)*k],halo(q,34),p)};
 const NV='#3a5a92',ND='#28406d',WH='#fffaf0',OR='#ff9d2e',YE='#ffc81f',YD='#e09a00',PK='#ff6f7d',PD='#d9485a',BR='#a8683a',BD='#7f4a26';
 const leg=path('M-10 -6V14Q-32 16-32 32-32 40-22 40H40Q50 40 48 28 42 12 14 12V-6Z',OR)+line('M22 38v-9M36 38v-8',5);
 for(const [n,x] of[['LegF',38],['LegB',-30]])part(n,[x-46,-56,110,68],g(`translate(${x} -40)`,leg),[x,-40]);
@@ -16,4 +18,5 @@ ${path('M32 -344Q66 -376 98 -346 114 -318 104 -278 86 -232 26 -230-46 -234-60 -2
 ${oval(-14,-302,12,16,INK,0)}${oval(80,-302,12,16,INK,0)}${circle(-9,-309,5,'#fff',0)}${circle(85,-309,5,'#fff',0)}${oval(-36,-270,16,10,'#ffb0a0',0)}${oval(100,-270,10,9,'#ffb0a0',0)}
 ${path('M10 -284Q38 -304 66 -282 62 -254 40 -250 16 -256 10 -284Z',OR,8)}${line('M14 -280Q38 -268 62 -280',6)}
 ${path('M-86 -362Q-86 -454 12 -458 108 -454 110 -362 12 -390-86 -362Z',YE,10)}${line('M-34 -440Q-50 -410-46 -384M12 -454V-392M58 -440Q74 -410 70 -384',6,YD)}${path('M-96 -374Q12 -408 120 -374 126 -350 114 -338 12 -368-90 -338-102 -350-96 -374Z','#fff',9)}${circle(12,-464,24,'#fff',9)}`,[10,-226]);
+FS.face=[12,-318,112];
 module.exports=FS;

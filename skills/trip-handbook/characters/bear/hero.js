@@ -1,6 +1,8 @@
 const F=require(process.env.HANDBOOK+'/tools/flat.js'),{INK,path,rect,circle,oval,line,g,layer,halo}=F;
-const X=960,Y=838,FS={};
-const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;const q=g(`translate(${X} ${Y})`,s),p=[X+px,Y+py];layer('hero'+name,[X+x,Y+y,w,h],q,p);layer('o_hero'+name,[X+x-26,Y+y-26,w+52,h+52],halo(q,34),p)};
+const X=960,Y=838,SIZE=1,FS={};
+const bold=Math.min(1.7,Math.max(1,.85/SIZE)),thick=s=>s.replace(/stroke-width="([\d.]+)"/g,(m,w)=>`stroke-width="${+(w*(w<8?1+(bold-1)*.4:bold)).toFixed(1)}"`);
+const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;if(SIZE<.6&&name==='Dangle')return;const q=g(`translate(${X} ${Y}) scale(${SIZE})`,thick(s)),k=SIZE,p=[X+px*k,Y+py*k],m=10*k;
+ layer('hero'+name,[X+x*k-m,Y+y*k-m,w*k+m*2,h*k+m*2],q,p);layer('o_hero'+name,[X+(x-32)*k,Y+(y-32)*k,(w+64)*k,(h+64)*k],halo(q,34),p)};
 const FU='#c08a5c',FD='#9a6a41',CR='#ffeccf',BL='#4f7ddb',BD='#355cb0',YE='#ffc81f',OR='#ff8a3c',GR='#3f9e6b',GD='#2a7a4e',RED='#e5342c';
 const leg=`${path('M-28 -6V40H28V-6Z',BL)}${path('M-32 26H30Q56 32 56 48 56 58 46 58H-24Q-36 58-36 46Z',FU)}${line('M-30 26H30',8,'#fff')}${line('M34 56v-9M46 55v-8',5)}`;
 for(const [n,x] of[['LegF',36],['LegB',-32]])part(n,[x-52,-80,124,90],g(`translate(${x} -60)`,leg),[x,-60]);
@@ -15,4 +17,5 @@ part('Head',[-150,-462,340,260],`${circle(-74,-398,36,FU,10)}${circle(-72,-394,1
 ${path('M18 -426Q142 -420 150 -314 146 -222 18 -214-112 -222-116 -314-108 -420 18 -426Z',FU,10)}${oval(44,-272,56,40,CR,0)}
 ${oval(-26,-318,12,15,INK,0)}${oval(106,-318,12,15,INK,0)}${circle(-21,-324,5,'#fff',0)}${circle(111,-324,5,'#fff',0)}${line('M-42 -346Q-28 -354-14 -348M94 -348Q108 -354 120 -346',7,FD)}${oval(-58,-280,18,11,'#ff9f86',0)}${oval(126,-280,11,10,'#ff9f86',0)}
 ${path('M24 -302Q44 -310 64 -302 64 -284 44 -278 24 -284 24 -302Z',INK,0)}${line('M44 -280V-264',7)}${path('M24 -264Q44 -254 64 -264 62 -240 44 -238 26 -240 24 -264Z',RED,7)}`,[10,-226]);
+FS.face=[18,-320,128];
 module.exports=FS;

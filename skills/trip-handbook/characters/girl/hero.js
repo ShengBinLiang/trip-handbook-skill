@@ -1,6 +1,8 @@
 const F=require(process.env.HANDBOOK+'/tools/flat.js'),{INK,path,rect,circle,oval,line,g,layer,halo}=F;
-const X=960,Y=838,FS={};
-const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;const q=g(`translate(${X} ${Y})`,s),p=[X+px,Y+py];layer('hero'+name,[X+x,Y+y,w,h],q,p);layer('o_hero'+name,[X+x-26,Y+y-26,w+52,h+52],halo(q,34),p)};
+const X=960,Y=838,SIZE=1,FS={};
+const bold=Math.min(1.7,Math.max(1,.85/SIZE)),thick=s=>s.replace(/stroke-width="([\d.]+)"/g,(m,w)=>`stroke-width="${+(w*(w<8?1+(bold-1)*.4:bold)).toFixed(1)}"`);
+const part=(name,[x,y,w,h],s,[px,py])=>{FS[name]=s;if(SIZE<.6&&name==='Dangle')return;const q=g(`translate(${X} ${Y}) scale(${SIZE})`,thick(s)),k=SIZE,p=[X+px*k,Y+py*k],m=10*k;
+ layer('hero'+name,[X+x*k-m,Y+y*k-m,w*k+m*2,h*k+m*2],q,p);layer('o_hero'+name,[X+(x-32)*k,Y+(y-32)*k,(w+64)*k,(h+64)*k],halo(q,34),p)};
 const SK='#ffd9b8',HA='#4b2f3a',BL='#4aa8e0',BD='#2c7fb8',WH='#fffaf0',ST='#ffd873',NV='#28437a',OR='#f2643d',ORD='#c4461f',RED='#e5342c',SH='#8a4b2a';
 const leg=`${path('M-15 -4V46H15V-4Z',SK)}${path('M-16 26H16V50H-16Z',WH,8)}${path('M-22 46Q0 54 18 46 48 54 50 72 50 82 42 82H-20Q-26 82-26 74Z',SH)}${line('M-24 73H48',6,'#ffcf9c')}${path('M-22 46Q0 54 18 46 48 54 50 72 50 82 42 82H-20Q-26 82-26 74Z')}`;
 for(const [n,x] of[['LegF',16],['LegB',-16]])part(n,[x-40,-98,104,112],g(`translate(${x} -84)`,leg),[x,-84]);
@@ -17,4 +19,5 @@ ${path('M-80 -290Q-92 -420 18 -426 130 -424 128 -296 106 -322 98 -358 76 -332 44
 ${oval(-12,-292,11,15,INK,0)}${oval(82,-292,11,15,INK,0)}${circle(-8,-298,4.5,'#fff',0)}${circle(86,-298,4.5,'#fff',0)}${line('M-24 -314Q-14 -320-4 -316M72 -316Q82 -320 92 -314',5)}
 ${oval(-36,-264,15,9,'#ff9f86',0)}${oval(102,-264,12,9,'#ff9f86',0)}${line('M36 -278q6 5 10 0',5)}${path('M16 -260Q36 -250 56 -260 54 -238 36 -236 18 -238 16 -260Z',RED,6)}
 ${path('M-138 -372Q-90 -410 14 -412 124 -410 168 -376 160 -352 124 -356 14 -384-96 -352-134 -348-138 -372Z',ST,10)}${path('M-70 -392Q-66 -478 18 -480 100 -478 104 -392 18 -412-70 -392Z',ST,10)}${path('M-70 -392L-67 -420Q18 -440 101 -420L104 -392Q18 -412-70 -392Z',NV,8)}${line('M-30 -452Q10 -466 50 -456',6,'#e0ae3f')}${line('M-112 -368l16 -8M140 -372l-16 -8',6,'#e0ae3f')}`,[8,-226]);
+FS.face=[26,-326,122];
 module.exports=FS;
