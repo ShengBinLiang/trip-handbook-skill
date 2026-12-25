@@ -15,7 +15,7 @@ python <skill>/template/test/motion.py <專案>/dist motion.png
 python <skill>/template/tools/film.py <專案>/dist film.png 1:3:1.2:4
 ```
 
-`motion.py` 看全部場景。`film.py` 細看某一景：`1:3:1.2:4` 是第 1 天、從第 3 秒開始、每 1.2 秒一格、共 4 格；最後加 `:z` 會放大。
+`motion.py` 看全部場景。`film.py` 細看某一景：`1:3:1.2:4` 是第 1 天、從第 3 秒開始、每 1.2 秒一格、共 4 格；最後加 `:z` 會放大。每景大約要幾秒到十幾秒，一次看兩三景就好。
 
 打開圖片，一格一格看：
 
