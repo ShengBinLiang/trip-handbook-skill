@@ -19,7 +19,7 @@
 | 圖怎麼來 | 全部用程式畫 | AI 生圖，再拆成會動的圖層 |
 | 需要生圖功能嗎 | 不用 | 要 |
 | Claude Code | 可以 | 沒有內建生圖，要自己準備圖片 |
-| Codex | 可以 | 可以，示範就是用它畫的 |
+| Codex | 可以 | 可以，用內建生圖從頭做到尾 |
 | Antigravity | 可以 | 沒測過 |
 
 ## 安裝
@@ -37,6 +37,8 @@ pip install "pillow>=11.3" numpy playwright
 | Claude Code | `~/.claude/skills/trip-handbook` | `/trip-handbook` |
 | Codex | `~/.agents/skills/trip-handbook` | `$trip-handbook` |
 | Antigravity | `~/.gemini/config/skills/trip-handbook` | `/trip-handbook` |
+
+上面三個位置是照各工具的官方文件寫的。我們實際測過的是裝在單一專案裡（見下方），放在使用者資料夾的還沒測。
 
 `~` 是你的使用者資料夾，Windows 是 `C:\Users\你的名字`。複製後重開工具。
 
@@ -76,7 +78,18 @@ python skills/trip-handbook/template/build.py examples/hokkaido-2d dist/hokkaido
 
 只在 Windows 11 測過。手機畫面是用電腦瀏覽器模擬兩種 Android 尺寸，還沒用 iPhone 實機測過。
 
-<!--TOOLS-->
+2026 年 12 月，我們把 skill 裝進全新的空專案，只給一段虛構行程，讓每個工具自己做到完成，再另外重跑檢查、打開圖來看：
+
+| 工具 | 做了什麼 | 結果 |
+|---|---|---|
+| Antigravity CLI 1.6 | 京都奈良兩天，2D 風 | 檢查全過。柴犬會走路，每天姿勢不同 |
+| Codex CLI 0.179 | 京都奈良兩天，2D 風 | 檢查全過。造型好看，但角色幾乎不動 |
+| Codex CLI 0.179 | 飛驒一天，繪本風 | 檢查全過。生圖、去背、排圖層都自己完成 |
+| Claude Code 2.1（Sonnet） | 京都奈良兩天，2D 風 | 檢查全過。第一次角色僵硬，起始專案加上走路範例後重做，柴犬會走路、揮手 |
+
+每次做出來的畫面都不一樣。不滿意就直接跟它說哪裡要改，例如「讓柴犬走路」「第二天換成騎腳踏車」。
+
+瀨戶內示範的圖由 Codex 生成，去背和排圖層是 Claude Code 做的；北海道示範由 Claude Code 完成。
 
 ## 授權
 
