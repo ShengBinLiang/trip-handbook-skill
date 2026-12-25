@@ -26,8 +26,12 @@ need(['flat','picture'].includes(T.look),'trip.look 要寫 flat（粗黑線 2D�
 const im=()=>'',pos=(f,s=1,dx=0,dy=0)=>({f,s,dx,dy}),code=fs.readFileSync(src('scenes.js'),'utf8');const CH=[...own('character.js').matchAll(/^const (\w+)=/gm)].map(m=>m[1]);
 const [SC,MADE]=new Function('at','L','R','wheel','im','box','u','M','strip','puppet','motion',...CH,code+';return [SC,typeof MADE==="undefined"?{}:MADE]')(pos,pos,pos,im,im,im,im,meta,nil,nil,()=>nil,...CH.map(()=>nil));
 need(SC.length===days.length+1,`scenes.js 有 ${SC.length} 景，要 ${days.length+1} 景（封面＋每天）`);
-const A=T.album||{},N=D.days.length,AS=A.size||[1000,Math.max(700,Math.ceil(N/2)*300+140)],album={title:A.title||'旅行地圖',size:AS,art:A.art||null,pins:A.pins||D.days.map((x,d)=>{const r=d>>1,right=(d+r)%2;return [Math.round(AS[0]*(right?.74:.26)+(d%3-1)*30),Math.round(AS[1]*(d+.5)/N),x.city]})};
-need(album.pins.length===N,`trip.album.pins 有 ${album.pins.length} 個，要 ${N} 個（一天一個）`);need(!A.pins===!A.size,'trip.album 的 pins 和 size 要一起寫');
+const A=T.album||{},N=D.days.length,AS=A.size||[1000,Math.max(700,Math.ceil(N/2)*300+140)],kind=A.kind||(!A.pins&&!A.art&&N<3?'book':'map'),one=new Set(D.days.map(x=>x.city)).size===1;
+need(['map','picture','book'].includes(kind),'trip.album.kind 要寫 map、picture 或 book');need(kind!=='picture'||A.art,'trip.album.kind 是 picture 時，art 要指定一張大圖');
+const label=(x,d)=>x.area||(D.days.filter(y=>y.city===x.city).length<2?x.city:[...x.stops.filter(s=>s.spot).map(s=>s.n),x.title].find(n=>n.length<=6)||`第 ${d+1} 天`);
+D.days.forEach((x,d)=>need(!x.area||x.area.length<=6,`第 ${d+1} 天的 area 最多 6 個字`));
+const album={kind,title:A.title||{map:one?`${D.days[0].city}散步地圖`:'旅行地圖',picture:'旅途的一張畫',book:'旅行集章本'}[kind],size:AS,art:kind==='book'?null:A.art||null,pins:A.pins||D.days.map((x,d)=>{const r=d>>1,right=(d+r)%2;return [Math.round(AS[0]*(right?.74:.26)+(d%3-1)*30),Math.round(90+(AS[1]-215)*(N>1?d/(N-1):.5)),label(x,d)]})};
+need(album.pins.length===N,`trip.album.pins 有 ${album.pins.length} 個，要 ${N} 個（一天一個）`);need(kind!=='map'||!A.pins===!A.size,'trip.album 的 pins 和 size 要一起寫');
 album.pins.forEach(([x,y,n],i)=>{need(n&&x>=80&&y>=70&&x<=AS[0]-80&&y<=AS[1]-110,`trip.album 第 ${i+1} 個點太靠邊，或沒寫名稱`);album.pins.forEach(([a,b],j)=>need(j<=i||Math.hypot(a-x,b-y)>=150,`trip.album 第 ${i+1} 和第 ${j+1} 個點太近，至少隔 150`))});
 const names=new Set;if(album.art){need(meta[album.art],`trip.album.art 的圖層 ${album.art} 不在 meta.json`);names.add(album.art)}
 SC.forEach((s,i)=>{need(s.layers.includes('#'),`第 ${i} 景少了大數字 '#'`);s.layers.forEach(l=>{if(l==='#'||MADE[l[0]])return;need(meta[l[0]],`第 ${i} 景的圖層 ${l[0]} 不在 meta.json`);names.add(l[0])})});

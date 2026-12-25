@@ -220,7 +220,7 @@ function toggleStop(id,el){
  const all=DAYS[d][6].every((_,j)=>S[`s${d}_${j}`]);
  if(all!==!!S['day'+d]){S['day'+d]=all;$('#strip .hs').children[d+1].classList.toggle('fin',all);
   rebuild(0);if(all)setTimeout(()=>award(d),700)}
- const pc=$('.piece',page(d+1));if(pc)pc.outerHTML=pieceHTML(d);save();
+ const pc=$('.piece',page(d+1));if(pc)pc.outerHTML=pieceHTML(d,on?k:-1);if(BOOK2&&$('#album'))$('#album').outerHTML=albumHTML();save();
 }
 
 let fMode='eat',fCity='全部',q='',spinning=false;
