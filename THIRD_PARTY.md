@@ -23,7 +23,7 @@
 
 - 介面圖示、貼紙、吉祥物「小圖釘」：為這個專案重新畫的 SVG。
 - `examples/hokkaido-2d`：全部由專案內的程式繪製。
-- `examples/setouchi-storybook`：由 Codex 內建的生圖工具依專案內的提示詞產生，再由程式去背和拆層。AI 生成圖片的著作權保護各地規定不同；在作者擁有權利的範圍內，以 MIT 授權提供。
+- `examples/setouchi-storybook`、`examples/setouchi-closeup`：由 Codex 內建的生圖工具依專案內的提示詞產生，再由程式去背和拆層。AI 生成圖片的著作權保護各地規定不同；在作者擁有權利的範圍內，以 MIT 授權提供。
 
 ## 外部服務
 

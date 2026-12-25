@@ -4,7 +4,15 @@
 
 每天一張會動的插畫，走完一站就打勾，走完一天有個小驚喜。導航、抽餐廳、票券、準備清單和記帳都在裡面，沒有網路也能用。
 
-![繪本風示範：瀨戶內跳島五日](docs/setouchi.webp)
+繪本風，**遼闊**：大片風景、留白多，安靜悠閒。
+
+![繪本風示範，遼闊：瀨戶內跳島五日](docs/setouchi.webp)
+
+繪本風，**身歷其境**：同一份行程，站到大建築腳下、坐到船邊和窗邊。
+
+![繪本風示範，身歷其境：瀨戶內跳島五日](docs/closeup.webp)
+
+2D 風：全部用程式畫。
 
 ![2D 風示範：北海道冬日五日](docs/hokkaido.webp)
 
@@ -17,7 +25,7 @@
 
 </details>
 
-兩份行程都是虛構的，店名都有「示範」兩個字，請不要照著訂。
+行程都是虛構的，店名都有「示範」兩個字，請不要照著訂。
 
 ## 兩種畫風
 
@@ -77,10 +85,11 @@ pip install "pillow>=11.3" numpy playwright
 
 ```
 python skills/trip-handbook/template/build.py examples/setouchi-storybook dist/setouchi
+python skills/trip-handbook/template/build.py examples/setouchi-closeup dist/closeup
 python skills/trip-handbook/template/build.py examples/hokkaido-2d dist/hokkaido
 ```
 
-再打開 `dist/setouchi/index.html` 或 `dist/hokkaido/index.html`。
+再打開 `dist/setouchi`、`dist/closeup` 或 `dist/hokkaido` 裡的 `index.html`。
 
 ## 你的資料放在哪裡
 
@@ -105,7 +114,7 @@ python skills/trip-handbook/template/build.py examples/hokkaido-2d dist/hokkaido
 
 每次做出來的畫面都不一樣。不滿意就直接跟它說哪裡要改，例如「讓柴犬走路」「第二天換成騎腳踏車」。
 
-瀨戶內示範的圖由 Codex 生成，去背和排圖層是 Claude Code 做的；北海道示範由 Claude Code 完成。
+兩份瀨戶內示範的圖由 Codex 生成，去背和排圖層是 Claude Code 做的；北海道示範由 Claude Code 完成。
 
 ## 授權
 
