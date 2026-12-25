@@ -1,0 +1,2 @@
+Object.assign(STK,{
+'烏龍麵':`<path d="M46 24L58 4M41 23L51 3" ${N} stroke="${INKC}" stroke-width="4" stroke-linecap="round"/><path d="M4 28h56q-1 22-17 28H21Q5 50 4 28Z" fill="#2c5f8a" ${O}/><ellipse cx="32" cy="28" rx="28" ry="8" fill="#ffeec9" ${O}/><path d="M11 28q5-5 10 0t10 0 10 0 10 0M16 32q5-4 10 0t10 0 10 0" ${N} stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M22 25l3-2M30 24l3-1M38 25l3-2" stroke="#5f9a45" stroke-width="3" stroke-linecap="round"/><path d="M13 42q19 8 38 0" ${N} stroke="#fff" stroke-width="2.6"/>`})

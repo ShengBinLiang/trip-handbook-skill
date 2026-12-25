@@ -1,0 +1,4 @@
+pack/
+dist/
+art/raw/
+__pycache__/

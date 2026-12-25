@@ -1,0 +1,83 @@
+# 旅遊手冊 skill
+
+把旅遊行程交給 AI，做成一本手機用的互動旅遊手冊。
+
+每天一張會動的插畫，走完一站就打勾，走完一天就點亮一塊旅行地圖。導航、抽餐廳、票券、準備清單和記帳都在裡面，沒有網路也能用。
+
+![繪本風示範：瀨戶內跳島五日](docs/setouchi.webp)
+
+![2D 風示範：北海道冬日五日](docs/hokkaido.webp)
+
+![旅行地圖集章](docs/album.webp)
+
+兩份行程都是虛構的，店名都有「示範」兩個字，請不要照著訂。
+
+## 兩種畫風
+
+| | 2D 風 | 繪本風 |
+|---|---|---|
+| 圖怎麼來 | 全部用程式畫 | AI 生圖，再拆成會動的圖層 |
+| 需要生圖功能嗎 | 不用 | 要 |
+| Claude Code | 可以 | 沒有內建生圖，要自己準備圖片 |
+| Codex | 可以 | 可以，示範就是用它畫的 |
+| Antigravity | 可以 | 沒測過 |
+
+## 安裝
+
+先裝好 [Node.js](https://nodejs.org/) 18 以上、[Python](https://www.python.org/) 3.10 以上，電腦上要有 Edge 或 Chrome。再裝三個 Python 套件：
+
+```
+pip install pillow numpy playwright
+```
+
+下載這個專案後，把 `skills/trip-handbook` **整個資料夾複製**到你用的工具底下：
+
+| 工具 | 複製到 | 怎麼叫它 |
+|---|---|---|
+| Claude Code | `~/.claude/skills/trip-handbook` | `/trip-handbook` |
+| Codex | `~/.agents/skills/trip-handbook` | `$trip-handbook` |
+| Antigravity | `~/.gemini/config/skills/trip-handbook` | `/trip-handbook` |
+
+`~` 是你的使用者資料夾，Windows 是 `C:\Users\你的名字`。複製後重開工具。
+
+不想自己動手，可以把這段話貼給你的 AI 工具：
+
+> 請把這個專案的 `skills/trip-handbook` 資料夾，完整複製到你的 skill 資料夾，裝好 README 列的 Python 套件，再告訴我怎麼使用。
+
+只想在某個專案裡用，就複製到那個專案的 `.claude/skills/`（Claude Code）或 `.agents/skills/`（Codex、Antigravity）。
+
+## 使用
+
+把行程貼給它，直接說你要什麼：
+
+> 用 trip-handbook 把這份行程做成手機旅遊手冊，2D 風，主角是一隻柴犬。
+
+它會先問缺少的資料，再畫圖、檢查，最後給你一個 `dist` 資料夾。用電腦打開裡面的 `index.html` 就能看。
+
+要裝進手機、離線使用，得把 `dist` 整個放到 https 網站，再用手機打開並「加入主畫面」。
+
+## 看示範
+
+```
+python skills/trip-handbook/template/build.py examples/setouchi-storybook dist/setouchi
+python skills/trip-handbook/template/build.py examples/hokkaido-2d dist/hokkaido
+```
+
+再打開 `dist/setouchi/index.html` 或 `dist/hokkaido/index.html`。
+
+## 你的資料放在哪裡
+
+- 打勾、筆記、記帳、飯店、航班和票券截圖只存在你那支手機的瀏覽器裡，不會上傳。
+- 清除瀏覽器資料，這些紀錄也會消失。原始票券請另外留一份。
+- 行程本身寫在 `index.html` 裡。放上網站後，拿到網址的人都看得到。
+- 按「導航」時，會把地點名稱交給 Google 地圖或高德地圖。
+
+## 測試狀況
+
+只在 Windows 11 測過。手機畫面是用電腦瀏覽器模擬兩種 Android 尺寸，還沒用 iPhone 實機測過。
+
+<!--TOOLS-->
+
+## 授權
+
+程式、文件和示範插畫採用 [MIT 授權](LICENSE)，著作權人是大花醫師。沒有內附字型和第三方圖示，用到的外部工具列在 [THIRD_PARTY.md](THIRD_PARTY.md)。

@@ -1,0 +1,2 @@
+.puppet .sh{inset:auto;border-radius:50%;background:#231815;opacity:.22}
+.puffing{animation:puffing .5s ease-in-out infinite alternate;transform-origin:100% 100%}@keyframes puffing{from{transform:scale(.86,.7)}to{transform:scale(1.06,1.08)}}

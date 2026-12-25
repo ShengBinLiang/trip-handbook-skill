@@ -1,0 +1,12 @@
+dist/
+pack/
+__pycache__/
+*.tmp
+*.tmp.png
+**/art/raw/
+**/lay/t[0-9]*.webp
+**/lay/t[0-9]*.svg
+examples/hokkaido-2d/lay/
+examples/hokkaido-2d/meta.json
+skills/trip-handbook/starter/lay/
+skills/trip-handbook/starter/meta.json
