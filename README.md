@@ -27,7 +27,7 @@
 | 需要生圖功能嗎 | 不用 | 要 |
 | Claude Code | 可以 | 沒有內建生圖，要自己準備圖片 |
 | Codex | 可以 | 可以，用內建生圖從頭做到尾 |
-| Antigravity | 可以 | 沒測過 |
+| Antigravity | 可以 | 可以，用內建生圖從頭做到尾；圖多時會碰到每日額度 |
 
 ## 安裝
 
@@ -99,6 +99,7 @@ python skills/trip-handbook/template/build.py examples/hokkaido-2d dist/hokkaido
 |---|---|---|
 | Antigravity CLI 1.6 | 京都奈良兩天，2D 風 | 檢查全過。柴犬會走路，每天姿勢不同 |
 | Codex CLI 0.179 | 京都奈良兩天，2D 風 | 檢查全過。造型好看，但角色幾乎不動 |
+| Antigravity CLI 1.6 | 飛驒一天，繪本風 | 檢查全過。生 13 張圖後碰到額度上限，少的兩張改用現有零件組合完成 |
 | Codex CLI 0.179 | 飛驒一天，繪本風 | 檢查全過。生圖、去背、排圖層都自己完成 |
 | Claude Code 2.1（Sonnet） | 京都奈良兩天，2D 風 | 檢查全過。第一次角色僵硬，起始專案加上走路範例後重做，柴犬會走路、揮手 |
 

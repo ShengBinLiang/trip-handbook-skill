@@ -11,10 +11,10 @@ def save(name,im,q=86,pos=None):
     im.save(ROOT+f'lay/{name}.webp',quality=q,method=6,alpha_quality=90); m[name]=[int(pos[0]),int(pos[1]),im.width,im.height]
     json.dump(m,open(f,'w'),indent=0); print(name,m[name],os.path.getsize(ROOT+f'lay/{name}.webp')//1024,'KB')
 def up(p): return Image.open(p).convert('RGBA').resize((1920,1080),Image.LANCZOS)
-def place(name,p,x,bottom,w,dens=1.5,q=88):
+def place(name,p,x,bottom,w,dens=1.5,q=88,joint=None):
     im=Image.open(p).convert('RGBA') if isinstance(p,str) else p; h=im.height*w/im.width; k=min(dens,im.width/w); im=im.resize((round(w*k),round(h*k)),Image.LANCZOS)
     f=ROOT+'meta.json'; m=json.load(open(f)) if os.path.exists(f) else {}; im.save(ROOT+f'lay/{name}.webp',quality=q,method=6,alpha_quality=92)
-    m[name]=[round(x,1),round(bottom-h,1),round(w,1),round(h,1)]; json.dump(m,open(f,'w'),indent=0); print(name,m[name],os.path.getsize(ROOT+f'lay/{name}.webp')//1024,'KB'); return im,k
+    m[name]=[round(x,1),round(bottom-h,1),round(w,1),round(h,1)]+([round((joint[0]-x)/w*100,1),round((joint[1]-bottom+h)/h*100,1)] if joint else []); json.dump(m,open(f,'w'),indent=0); print(name,m[name],os.path.getsize(ROOT+f'lay/{name}.webp')//1024,'KB'); return im,k
 def reflect(boat,tint=(24,120,126),line=.9,h=130):
     W,H=boat.size; wl=int(H*line); a=np.array(boat.transpose(Image.FLIP_TOP_BOTTOM)).astype(float)[H-wl:]
     o=np.zeros((h,W,4)); src=np.linspace(0,a.shape[0]*.86,h)

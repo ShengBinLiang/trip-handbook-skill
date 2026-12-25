@@ -4,9 +4,9 @@ import numpy as np
 from PIL import Image,ImageFilter
 sys.stdout.reconfigure(encoding='utf-8')
 def key(p,ink=None,leafy=False):
-    a=np.array(Image.open(p).convert('RGB')).astype(float); e=np.concatenate([a[:6].reshape(-1,3),a[-6:].reshape(-1,3),a[:,:6].reshape(-1,3),a[:,-6:].reshape(-1,3)]); bg=np.median(e,0)
+    a=np.array(Image.open(p).convert('RGB')).astype(float); e=np.concatenate([a[:6].reshape(-1,3),a[-6:].reshape(-1,3),a[:,:6].reshape(-1,3),a[:,-6:].reshape(-1,3)]); z=np.minimum(e[:,0],e[:,2])-e[:,1]; bg=np.median(e[z>150] if (z>150).mean()>.08 else e,0)
     if min(bg[0],bg[2])-bg[1]<150: sys.exit(f'{p} 的背景不是洋紅色，請重畫')
-    em=np.minimum(e[:,0],e[:,2])-e[:,1]; full=np.percentile(em,1)*.97; t=np.clip((np.minimum(a[...,0],a[...,2])-a[...,1]-6)/(full-6),0,1)
+    em=np.minimum(e[:,0],e[:,2])-e[:,1]; em=em[em>.7*(min(bg[0],bg[2])-bg[1])]; full=np.percentile(em,1)*.97; t=np.clip((np.minimum(a[...,0],a[...,2])-a[...,1]-6)/(full-6),0,1)
     near=np.array(Image.fromarray(((t>.6)*255).astype('uint8')).filter(ImageFilter.MaxFilter(9)))>0; t=t if leafy else np.where(near,t,0)
     c=(a-t[...,None]*bg)/np.maximum(1-t,.06)[...,None] if ink is None else a.copy()
     if ink is not None: c[t>.02]=ink
