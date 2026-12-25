@@ -24,10 +24,10 @@ description: 把旅遊行程做成手機用的互動旅遊手冊：單檔 HTML�
 
 ## 2. 建專案
 
-需要 Node.js 18 以上、Python 3.10 以上、Edge 或 Chrome。
+需要 Node.js、Python、Edge 或 Chrome（測試環境是 Node.js 22、Python 3.14）。
 
 ```
-pip install pillow numpy playwright
+pip install "pillow>=11.3" numpy playwright
 ```
 
 把 `<skill>/starter/` 整個複製到使用者要的位置，就是新專案。先建置一次，確定環境正常：

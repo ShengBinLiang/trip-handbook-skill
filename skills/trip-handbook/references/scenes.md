@@ -70,7 +70,12 @@ const MADE={strip};
 
 - `kf('名稱',格數,t=>({x,y,r,sx,sy}))`：`t` 從 0 到 1，頭尾要接得起來。
 - 轉動的輪子：`<i style="${box(圖層,at(960))};animation:spin 5s linear infinite">${im(圖層)}</i>`
+- `character.js` 裡給場景用的名稱，一行只宣告一個 `const`，建置才找得到。
 - 會走路的角色：`POSE.名稱={sec,n,f}` 搭配 `puppet()`，用 `legWalk` 算腳步。身體、手、頭要用同一個節拍，每個零件在 `layer()` 最後寫上關節座標。
+
+起始專案的封面就是做好的走路角色：`art/fox.js` 畫零件，`character.js` 寫動作。換主角時保留零件名稱和關節，只改造型，走路就能直接沿用。
+
+`PACE` 是走路時地面往後的速度。腳邊的景物用 `t:寬度/PACE`，腳才不會滑。
 
 動作要自然：
 

@@ -1,6 +1,7 @@
 const FOX={x:960,y:838,hip:[960,754],J:{Head:[968,612],ArmF:[1012,672],ArmB:[924,680],Tail:[930,738],Scarf:[960,632],ScarfT:[916,638]},hand:[868,712],
  sole:[[-26,74],[-20,87],[42,87],[52,82],[55,74]],wheel:[[-71,132],[-58,139],[-45,132]],ground:838+5};
-const WALK=1.08,PACE=Math.sin(27*RAD)*84*4/WALK;
+const WALK=1.08;
+const PACE=Math.sin(27*RAD)*84*4/WALK;
 POSE.foxWalk={sec:WALK*4,n:120,f:t4=>{
  const t=t4*4,leg=(p,dy)=>legWalk(p,{A:27,S:FOX.sole,len:89+dy,lift:17});
  const b={x:1.4*sin(2*t,.4),y:5.5*cos(2*t,.9),r:1.6+.7*sin(2*t,.3),sy:1-.028*cos(2*t,.9),sx:1+.018*cos(2*t,.9)},on=hang(FOX.hip,b),J=FOX.J;

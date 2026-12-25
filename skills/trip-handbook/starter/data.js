@@ -2,7 +2,7 @@ module.exports={
  trip:{title:'我的旅行手冊',short:'旅行手冊',hero:'兩天小旅行',look:'flat',start:'2030-04-06',tz:9,key:'my-trip.v1',carryFrom:[],map:'google',
   taxi:{hi:'こちらまでお願いします',lang:'ja'},currency:{code:'JPY',name:'日圓',sign:'¥'},
   hotels:[{city:'甲市',in:0,out:1}],
-  cover:{colors:['#46b6ea','#123a5c','#d2392c'],sticker:'行李箱',ride:'bus',fx:'petal'},credits:'插畫由程式繪製。'},
+  cover:{colors:['#46b6ea','#123a5c','#d2392c'],sticker:'行李箱',ride:'walk',fx:'petal'},credits:'插畫由程式繪製。'},
  days:[
   {title:'坐火車出發',sub:'老街、晚餐',city:'甲市',colors:['#ffb23e','#4a2413','#b8371f'],sticker:'電車',ride:'train',fx:'petal',note:'今天走路多，穿好走的鞋。',stops:[
    {t:'上午',at:'10:00',n:'到甲市車站',d:'先寄行李，再出站。',i:'train',q:'甲市駅'},

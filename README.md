@@ -24,10 +24,10 @@
 
 ## 安裝
 
-先裝好 [Node.js](https://nodejs.org/) 18 以上、[Python](https://www.python.org/) 3.10 以上，電腦上要有 Edge 或 Chrome。再裝三個 Python 套件：
+先裝好 [Node.js](https://nodejs.org/) 和 [Python](https://www.python.org/)，電腦上要有 Edge 或 Chrome。測試用的是 Node.js 22 和 Python 3.14，建議裝這個版本以上。再裝三個 Python 套件：
 
 ```
-pip install pillow numpy playwright
+pip install "pillow>=11.3" numpy playwright
 ```
 
 下載這個專案後，把 `skills/trip-handbook` **整個資料夾複製**到你用的工具底下：
