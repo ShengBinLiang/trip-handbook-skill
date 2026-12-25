@@ -58,6 +58,12 @@ pip install "pillow>=11.3" numpy playwright
 
 要裝進手機、離線使用，得把 `dist` 整個放到 https 網站，再用手機打開並「加入主畫面」。
 
+## 2D 風的主角
+
+![六種角色範本](skills/trip-handbook/characters/preview.webp)
+
+主角不是固定的。內附六種體型的範本，都會走路和揮手，AI 會挑最接近的一種，再照你的描述改造型。講得越清楚，差異越大，例如「主角是一隻穿雨衣、背藤籃的水獺」。
+
 ## 看示範
 
 ```

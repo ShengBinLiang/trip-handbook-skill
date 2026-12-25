@@ -46,7 +46,7 @@ python <skill>/template/build.py <專案> <專案>/dist
 
 `scenes.js` 要有「天數＋1」景，第一景是封面。
 
-- 2D 風：讀 `references/flat.md`，圖寫在 `art/draw.js`。
+- 2D 風：讀 `references/flat.md`，圖寫在 `art/draw.js`。主角先從六種範本挑體型，再改造型。
 - 繪本風：讀 `references/storybook.md`。先做封面給使用者看，同意後再畫每一天。
 - 兩種都要讀 `references/scenes.md`：座標、圖層、動作。
 - 想替集章地圖畫底圖，讀 `references/album.md`。不畫也可以，會自動用每天的縮圖拼成。
