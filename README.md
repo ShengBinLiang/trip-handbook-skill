@@ -43,6 +43,10 @@
 
 有 Google 帳號的話，可以用 [Google Flow](https://flow.google.com/)。依 [Google 的說明](https://support.google.com/flow/answer/16729550)，目前生圖不扣點數，沒有訂閱也能用；每天有張數上限，須年滿 18 歲，並在支援的地區（2026 年 12 月查詢，之後可能改變）。
 
+## 沒有桌面工具
+
+不用安裝，把[一次貼上就能用的提示詞](prompts/README.md)貼給 ChatGPT、Gemini 或 Claude，也能做出近似的效果。沒有抽餐廳、票券和離線安裝，畫面也比較簡單。
+
 ## 安裝
 
 先裝好 [Node.js](https://nodejs.org/) 和 [Python](https://www.python.org/)，電腦上要有 Edge 或 Chrome。測試用的是 Node.js 22 和 Python 3.14，建議裝這個版本以上。再裝三個 Python 套件：
