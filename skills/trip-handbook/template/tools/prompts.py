@@ -38,8 +38,9 @@ def check():
         if abs(w/h-16/9)>.06: E.append('比例不是 16:9')
         if w<1200: E.append('太小，寬度至少 1200')
         if E: print(f'{p} {w}x{h}：'+'、'.join(E)); bad+=1
-    I=[f for f in glob.glob('art/raw/inbox/*') if f.lower().endswith(EXT)]
-    if I: print(f'inbox 還有 {len(I)} 張沒整理')
+    rd=lambda f:open(f,'rb').read(); used={rd(f) for f in glob.glob('art/raw/*') if f.lower().endswith(EXT)}
+    I=[f for f in glob.glob('art/raw/inbox/*') if f.lower().endswith(EXT) and rd(f) not in used]
+    if I: print(f'inbox 有 {len(I)} 張沒用到，看看是不是漏掉的：'+'、'.join(map(os.path.basename,I)))
     print(f'{len(D)-bad} / {len(D)} 張可以用'); sys.exit(bad>0)
 if __name__=='__main__':
     if sys.argv[1:]==['page']: page()

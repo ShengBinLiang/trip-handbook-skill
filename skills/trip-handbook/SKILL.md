@@ -1,6 +1,6 @@
 ---
 name: trip-handbook
-description: 把旅遊行程做成手機用的互動旅遊手冊：單檔 HTML、每天一張會動的插畫、可離線、可打勾，附導航、抽餐廳、票券、準備清單和記帳。使用者想把行程做成手冊、旅遊 app 或旅遊網頁，或要替既有手冊換行程、換插畫時使用。Use when turning a travel itinerary into an interactive mobile trip handbook.
+description: 把旅遊行程做成手機用的互動旅遊手冊：單檔 HTML、每天一張會動的插畫、可離線、可打勾，附導航、抽餐廳、票券、準備清單和記帳。使用者想把行程做成手冊、旅遊 app 或旅遊網頁，或要替既有手冊換行程、換插畫時使用。只想查景點、排行程或訂票時不要用。Use when turning a travel itinerary into an interactive mobile trip handbook. Do not use for only researching places, planning a route or booking.
 ---
 
 # 旅遊手冊
@@ -17,7 +17,7 @@ description: 把旅遊行程做成手機用的互動旅遊手冊：單檔 HTML�
 2. 畫風選哪一種：
    - **2D 風**（`flat`）：全部用程式畫，不需要生圖，任何工具都能做。
    - **繪本風**（`picture`）：用 AI 生圖，再拆成會動的圖層。
-3. 繪本風再問圖怎麼生，先說大約要幾張（封面 1 張，每天 4 到 7 張）：
+3. 繪本風再問圖怎麼生，先說大約要幾張（封面 5 到 8 張，每天 4 到 7 張，不含重生）：
    - **AI 直接生**：你有內建生圖工具才列這個選項。最省事，但會用掉這個工具的生圖額度。
    - **給我提示詞**：你把提示詞整理成一頁，使用者貼到自己喜歡的生圖工具，再把圖放回來。可以省額度，沒有內建生圖工具也能做。順便告訴他：有 Google 帳號的話，Google Flow（`https://flow.google.com/`）目前生圖不扣點數，每天有張數上限，須年滿 18 歲。
 4. 繪本風再問畫面感覺：
