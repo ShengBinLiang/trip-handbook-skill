@@ -40,7 +40,7 @@ function albumHTML(){
 }
 function award(d){
  $('#award')?.remove();const g=gotAll(),all=g.every(Boolean);
- $('#app').insertAdjacentHTML('beforeend',`<button id="award" style="${vars(d+1)}" aria-label="關閉"><b>${BOOK2?all?'整本集滿了！':'今天這一頁集滿了！':PIC?all?'整張畫完成！':'又拼上一塊！':all?'整張地圖完成！':`點亮「${esc(AL.pins[d][2])}」！`}</b>${BOOK2?leaf(d,'all'):albumArt(g,d)}<small>${all?`${zh(ND)}天都走完了`:`還有 ${g.filter(x=>!x).length} ${BOOK2?'頁':'塊'}`}</small></button>`);
- const a=$('#award'),end=()=>{a.classList.add('bye');setTimeout(()=>a.remove(),300)};a.onclick=e=>{e.stopPropagation();end()};
+ $('#app').insertAdjacentHTML('beforeend',`<button id="award" class="th" style="${vars(d+1)}" aria-label="關閉"><b>${BOOK2?all?'整本集滿了！':'今天這一頁集滿了！':PIC?all?'整張畫完成！':'又拼上一塊！':all?'整張地圖完成！':`點亮「${esc(AL.pins[d][2])}」！`}</b>${BOOK2?leaf(d,'all'):albumArt(g,d)}<small>${all?`${zh(ND)}天都走完了`:`還有 ${g.filter(x=>!x).length} ${BOOK2?'頁':'塊'}`}</small></button>`);
+ const a=$('#award');thm(a,TH);const end=()=>{a.classList.add('bye');setTimeout(()=>a.remove(),300)};a.onclick=e=>{e.stopPropagation();end()};
  [[.2,.4],[.8,.4],[.5,.25]].forEach(([x,y],i)=>setTimeout(()=>confetti(innerWidth*x,innerHeight*y,all?120:60,1.3),700+i*190));setTimeout(end,all?5200:3400);
 }

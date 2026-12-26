@@ -68,7 +68,8 @@ const MADE={strip};
 
 動作寫在 `character.js`，再把名稱放進 `scenes.js` 開頭的 `const MADE={…}`。`MADE` 不要寫在 `character.js`，建置會找不到。
 
-- `kf('名稱',格數,t=>({x,y,r,sx,sy}))`：`t` 從 0 到 1，頭尾要接得起來。
+- `kf('名稱',格數,t=>({x,y,r,sx,sy}),單位)`：`t` 從 0 到 1，頭尾要接得起來。`x`、`y` 用場景座標。零件有縮放時，單位寫倍率，例如 `.6`；要固定像素就寫 `'1px'`；不寫就是 1。
+- 會一直動的東西，直接改那個元素的 `transform`。不要每一格都改會往下傳的 CSS 變數，整個場景會跟著重算，翻頁就會卡。
 - 轉動的輪子：`<i style="${box(圖層,at(960))};animation:spin 5s linear infinite">${im(圖層)}</i>`
 - `character.js` 裡給場景用的名稱，一行只宣告一個 `const`，建置才找得到。
 - 會走路的角色：`POSE.名稱={sec,n,f}` 搭配 `puppet()`，用 `legWalk` 算腳步。身體、手、頭要用同一個節拍，每個零件在 `layer()` 最後寫上關節座標。

@@ -1,9 +1,11 @@
 const TAU=Math.PI*2,sin=(a,d=0)=>Math.sin(TAU*a-d),cos=(a,d=0)=>Math.cos(TAU*a-d),RAD=Math.PI/180;
-const mstyle=document.createElement('style');document.head.append(mstyle);const MKF={};
-function kf(name,n,f,unit='*var(--v,var(--u))'){
- if(MKF[name])return;MKF[name]=1;const v=q=>unit[0]==='*'?`calc(${q.toFixed(2)}${unit})`:(q*parseFloat(unit)).toFixed(2)+'px';let s='';
+const mstyle=document.createElement('style');document.head.append(mstyle);const MKF={};let U1=0;
+function kf(name,n,f,unit=1){if(MKF[name])return;MKF[name]=[n,f,unit];if(U1)mstyle.append(rule(name))}
+function setU(h){const w=h/1080;if(!w||w===U1)return;U1=w;mstyle.textContent=Object.keys(MKF).map(rule).join('')}
+function rule(name){
+ const [n,f,unit]=MKF[name],m=typeof unit==='number'?unit*U1:parseFloat(unit),v=q=>(q*m).toFixed(4)+'px';let s='';
  for(let i=0;i<=n;i++){const {x=0,y=0,r=0,k=0,sx=1,sy=1,o}=f(i/n);s+=`${(i/n*100).toFixed(2)}%{transform:translate(${v(x)},${v(y)}) rotate(${r.toFixed(2)}deg) skewY(${k.toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})${o==null?'':';opacity:'+o}}`}
- mstyle.append(`@keyframes ${name}{${s}}\n`);
+ return `@keyframes ${name}{${s}}\n`;
 }
 const tr=(K,t)=>{let i=1;while(i<K.length-1&&K[i][0]<t)i++;const [a,p]=K[i-1],[b,q]=K[i],z=clamp((t-a)/(b-a||1),0,1);return p+(q-p)*z*z*(3-2*z)};
 const low=(P,r)=>Math.max(...P.map(([x,y])=>x*Math.sin(r*RAD)+y*Math.cos(r*RAD)));
@@ -12,8 +14,8 @@ function legWalk(p,{A,S,len,lift}){p=(p%1+1)%1;let th,up=0;
  if(p<.5)th=Math.asin(Math.sin(A*RAD)*(1-4*p))/RAD;
  else{const s=2*p-1,v=-1.5*A;th=-A*(2*s**3-3*s**2+1)+v*(s**3-2*s**2+s)+A*(3*s**2-2*s**3)+v*(s**3-s**2);up=lift*Math.sin(Math.PI*s)}
  return {x:0,y:len-low(S,-th)-up,r:-th}}
-const POSE={};
-function motion(mode,unit='*var(--u)'){const P=POSE[mode],F=Array.from({length:P.n+1},(_,i)=>P.f(i/P.n));for(const n in F[0])kf(mode+'-'+n,P.n,t=>F[Math.round(t*P.n)][n],unit);return n=>`animation:${mode}-${n} ${P.sec}s linear infinite`}
+const POSE={},MOVE={};
+function motion(mode,unit=1){const id=mode+(unit===1?'':String(unit).replace(/\W/g,'_')),P=POSE[mode];if(!MOVE[id]){MOVE[id]=1;const F=Array.from({length:P.n+1},(_,i)=>P.f(i/P.n));for(const n in F[0])kf(id+'-'+n,P.n,t=>F[Math.round(t*P.n)][n],unit)}return n=>`animation:${id}-${n} ${P.sec}s linear infinite`}
 const puppet=(mode,parts,o=at(960),extra='')=>{const mv=motion(mode),one=(k,n)=>M[n]?`<i style="${box(n,o)};transform-origin:${M[n][4]}% ${M[n][5]}%;${mv(k)}">${im(n)}</i>`:'';
  return `<i class="puppet ${mode}">${extra}${parts.map(([k,n])=>one(k,'o_'+n)).join('')}${parts.map(([k,n])=>one(k,n)).join('')}</i>`};
 const strip=o=>`<i class="strip" style="--w:${o.w};--t:${o.t}s">${[-1,0,1].map(k=>`<i style="left:${u(k*o.w)};right:auto;width:100%">${o.items.map(n=>`<i style="${box(n,at(960))}">${im(n)}</i>`).join('')}</i>`).join('')}</i>`;
