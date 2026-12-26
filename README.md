@@ -59,7 +59,7 @@ pip install "pillow>=11.3" numpy playwright
 | Codex | `~/.agents/skills/trip-handbook` | `$trip-handbook` |
 | Antigravity | `~/.gemini/config/skills/trip-handbook` | `/trip-handbook` |
 
-上面三個位置是照各工具的官方文件寫的。我們實際測過的是裝在單一專案裡（見下方），放在使用者資料夾的還沒測。「給我提示詞」的清單頁、收圖檢查和去背測過，還沒用 Google Flow 從頭走完一份手冊。
+上面三個位置是照各工具的官方文件寫的。我們實際測過的是裝在單一專案裡（見下方），放在使用者資料夾的還沒測。
 
 `~` 是你的使用者資料夾，Windows 是 `C:\Users\你的名字`。複製後重開工具。
 
@@ -106,7 +106,7 @@ python skills/trip-handbook/template/build.py examples/hokkaido-2d dist/hokkaido
 
 ## 測試狀況
 
-只在 Windows 11 測過。手機畫面是用電腦瀏覽器模擬兩種 Android 尺寸，還沒用 iPhone 實機測過。
+只在 Windows 11 測過。手機畫面是用電腦瀏覽器模擬兩種 Android 尺寸，還沒用 iPhone 實機測過。「給我提示詞」的清單頁、收圖檢查和去背測過，還沒用 Google Flow 從頭走完一份手冊。
 
 2026 年 12 月，我們把 skill 裝進全新的空專案，只給一段虛構行程，讓每個工具自己做到完成，再另外重跑檢查、打開圖來看：
 
