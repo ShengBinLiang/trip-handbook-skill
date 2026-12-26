@@ -73,10 +73,12 @@
 
 > One single isolated object on a perfectly flat pure magenta #FF00FF background: no shadow, no gradient, no glow, no ground, at least 60 px of magenta on every side, and no pink or purple in the object itself.
 
-- 車、船再加上：`Strict side view. The front points to the RIGHT.`
+- 橫著開過畫面的車、船再加上：`Strict side view. The front points to the RIGHT.`
+- 近景裡停著或慢慢漂的車、船再加上：`Three-quarter view, very close, the front points to the lower RIGHT, the inside is visible.`
 - 大主體再加上：`Seen from close by, looking up, strong three-quarter perspective, fills at least 90 percent of the picture height, visible tiles, wood grain and lattice.`
-- 前景框再加上：`It touches the TOP edge only, hanging down from the top left and top right corners, very close to the viewer. The middle is empty magenta.`
-- 街道縱深的房子分左右兩張，再加上：`It touches the LEFT edge only, very large and near at the left, getting smaller towards the centre.`（右邊那張寫 RIGHT）
+- 前景框和街道縱深的房子要貼齊畫面邊緣，把上面那段的 `at least 60 px of magenta on every side` 換成 `at least 60 px of magenta on every side that it does not touch`，再加上下面的句子。
+- 前景框：`It touches the TOP edge only, hanging down from the top left and top right corners, very close to the viewer. The middle is empty magenta.`
+- 街道縱深的房子分左右兩張：`It touches the LEFT edge only, very large and near at the left, getting smaller towards the centre.`（右邊那張寫 RIGHT）
 - 近景的窗戶：整面牆畫滿，窗洞塗成純洋紅，去背後就能看到後面的風景。
 
 會轉的東西另外畫：風車葉片、車輪各一張正面圖，車身那張就不要畫輪子。

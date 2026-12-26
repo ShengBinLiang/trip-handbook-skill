@@ -66,7 +66,7 @@ const MADE={strip};
 
 ## 自己做動作
 
-寫在 `character.js`，再把名稱放進 `MADE`。
+動作寫在 `character.js`，再把名稱放進 `scenes.js` 開頭的 `const MADE={…}`。`MADE` 不要寫在 `character.js`，建置會找不到。
 
 - `kf('名稱',格數,t=>({x,y,r,sx,sy}))`：`t` 從 0 到 1，頭尾要接得起來。
 - 轉動的輪子：`<i style="${box(圖層,at(960))};animation:spin 5s linear infinite">${im(圖層)}</i>`
