@@ -21,7 +21,10 @@ function book(days=5,example=false){
    getBoundingClientRect:()=>({top:10,left:20,width,height}),getContext:()=>ctx,
    addEventListener:(k,f)=>listeners[k]=f,scroll:()=>listeners.scroll(),
    scrollTo(o){this.target=o},animate(frames,options){anims.push({frames,...options});return {finished:Promise.resolve()}},
-   getAnimations:()=>[],contains:()=>false,matches:()=>false,replaceWith(){},remove(){},append(child){if(child===fx)fx.parentNode=this;else if(typeof child==='string')this.textContent+=child;else this.children.push(child)},
+   getAnimations:()=>[],contains:()=>false,matches:()=>false,replaceWith(){},
+   cloneNode(){return Object.assign(element(name),{dataset:{...this.dataset}})},
+   before(o){const a=this.parent.children;a.splice(a.indexOf(this),0,o);o.parent=this.parent},
+   remove(){const a=this.parent?.children;if(a){a.splice(a.indexOf(this),1);this.isConnected=false}},append(child){if(child===fx)fx.parentNode=this;else if(typeof child==='string')this.textContent+=child;else this.children.push(child)},
    get firstChild(){return this.children[0]},get childNodes(){return this.children},
    querySelector(s){return parts[s]??=element(s)},
    querySelectorAll(s){
@@ -31,7 +34,7 @@ function book(days=5,example=false){
    },
    set innerHTML(html){
     if(name!=='.scene')return;
-    this.children=Array.from(html.matchAll(/class="L" data-z="([^"]+)"/g),m=>Object.assign(element('L'),{dataset:{z:m[1]}}));
+    this.children=Array.from(html.matchAll(/class="L" data-z="([^"]+)"/g),m=>Object.assign(element('L'),{dataset:{z:m[1]},parent:this}));
     parts.images=Array.from(html.matchAll(/<img [^>]*>/g),([tag])=>Object.assign(element('img'),{
      src:tag.match(/src="([^"]*)"/)?.[1],dataset:{layer:tag.match(/data-layer="([^"]*)"/)?.[1]},decode:()=>Promise.resolve()}));
    }};
@@ -82,10 +85,14 @@ function book(days=5,example=false){
   pages.forEach((p,j)=>{
    assert.equal(p.classList.contains('near'),i===j);
    assert.equal(p.parts['.hero'].classList.contains('off'),i!==j);
-   assert.equal(p.parts['.scene'].children.length,Math.abs(j-i)<=1?2:0);
+   // 當頁和相鄰頁一定有圖。更遠的放好後會留著，但要併成平面圖，不然手機圖層記憶體放不下。
+   const n=p.parts['.scene'].children.length;
+   if(Math.abs(j-i)<=1)assert.equal(n,2);
+   else{assert.ok(n===0||n===2);if(n)assert.ok(p.classList.contains('flat'))}
+   if(i===j)assert.equal(p.classList.contains('flat'),false);
   });
  }
- return {pages,buttons,pager,anims,fx,counts,properties,evaluate,check,tick,fire,doc,frame:t=>frame(t),
+ return {pages,buttons,pager,anims,fx,counts,properties,evaluate,check,tick,fire,doc,frame:t=>frame(t),wait:()=>[...timers.values()].map(t=>t.ms).filter(ms=>ms<=180&&ms!==110).at(-1),
   resize(w,h){width=w;height=h;fire('resize');frame(100)},
   scroll(x,t=100){pager.scrollLeft=x*width;pager.scroll();frame(t)}};
 }
@@ -134,11 +141,11 @@ test('四十格橫滑的鏡頭、前後景視差和標題位移',t=>{
  }
  t.diagnostic(JSON.stringify(b.counts));
 });
-test('未停滑就露出的場景須有圖，來回多次只留下當頁與相鄰頁',()=>{
- const b=book(),resident=()=>b.pages.filter(p=>p.parts['.scene'].firstChild);
+test('未停滑就露出的場景須有圖，來回多次最多只有當頁與相鄰頁分層',()=>{
+ const b=book(),layered=()=>b.pages.filter(p=>p.parts['.scene'].firstChild&&!p.classList.contains('flat'));
  for(const x of [1.2,2.2,3.8,4.4,3.1,1.8,.3]){
   b.scroll(x);
-  assert.ok(resident().length<=3);
+  assert.ok(layered().length<=3);
   for(const i of [Math.floor(x),Math.ceil(x)]){
    const s=b.pages[i].parts['.scene'];
    assert.equal(s.parts.images[0].src,'data:image/png;base64,AA==');
@@ -190,10 +197,31 @@ test('隱藏行程時改尺寸，回來保留捲動位置及軌道，維持動�
 test('停下後相鄰兩天併回平面，再橫滑立刻還原視差，當天始終分層',()=>{
  const b=book();b.scroll(2);b.tick(110);b.tick(160);
  const style=i=>b.pages[i].parts['.scene'].children[0].style.transform;
- b.tick(50);b.tick(50);
- assert.ok(b.pager.classList.contains('flat'));
+ const flat=i=>b.pages[i].classList.contains('flat');
+ b.tick(60);b.tick(50);   // 再隔一天的也先放好
+ assert.deepEqual([1,2,3].map(flat),[true,false,true]);
  assert.match(style(1),/^translate\(/);assert.match(style(3),/^translate\(/);assert.match(style(2),/^translate3d\(/);
  b.scroll(2.2);
- assert.equal(b.pager.classList.contains('flat'),false);
+ assert.deepEqual([0,1,2,3,4].map(flat),[true,false,false,false,true]);
  for(const i of [2,3])assert.match(style(i),/^translate3d\(/);
+});
+test('滑過一半就放再下一天，閒著時把每天都放好',()=>{
+ const b=book(),has=i=>!!b.pages[i].parts['.scene'].firstChild;
+ assert.deepEqual([0,1,2].map(has),[true,true,false]);
+ b.scroll(.6);b.tick(undefined);assert.ok(has(2));
+ b.scroll(1);b.tick(110);b.tick(160);assert.ok(has(3));
+ for(let i=0;i<20&&b.wait();i++)b.tick(b.wait());
+ assert.ok(b.pages.every((_,j)=>has(j)));b.check(1);
+});
+test('換新圖層時，新的先墊好才拿掉舊的，被滑動打斷就留舊的',()=>{
+ const b=book();b.scroll(2);b.tick(110);b.tick(160);b.tick(60);b.tick(50);
+ const s=b.pages[2].parts['.scene'],old=[...s.children];
+ b.tick(50);
+ assert.equal(s.children.length,3);assert.equal(s.children[1],old[0]);assert.equal(s.children[0].style.opacity,'.01');
+ b.scroll(2.1);
+ assert.deepEqual(s.children,old);
+ b.scroll(2);b.tick(110);b.tick(160);b.tick(50);b.tick(90);
+ assert.equal(s.children.length,2);assert.notEqual(s.children[0],old[0]);
+ assert.equal(s.children[0].style.opacity,'');assert.equal(s.children[1],old[1]);
+ b.frame(200);assert.match(s.children[0].style.transform,/^translate3d\(/);
 });

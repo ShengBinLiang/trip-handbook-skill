@@ -51,21 +51,26 @@ const moves=(()=>{
   for(const [e,css] of v.css)css===null?e.removeAttribute('style'):e.setAttribute('style',css);
   resume(s,v.at);
  }
+ const frozen=s=>still.has(s);
  function forget(s){still.delete(s);drop(s)}
- // 卡住的圖不會自己補，重掛一次才會。進場動作還沒落定就回傳 false，晚點再來。
- function remount(el,roots){
-  const as=all(el);if(as.some(a=>a.playState==='running'&&!looping(a)))return false;
-  const at=times(as);drop(el);
-  el.style.display='none';void el.offsetWidth;el.style.display='';
-  resume(el,at);grab(roots);return true;
+ // 卡住的圖不會自己補，換一份新的才會。先把新的墊在底下畫好，之後再拿掉舊的：
+ // 直接拆掉重掛，手機上那一層會空白一格，看起來像閃爍。
+ // 墊著時幾乎全透明，不然半透明的光和影子會疊成兩倍。進場動作還沒落定就回傳 null，晚點再來。
+ function copy(el,roots){
+  const as=all(el);if(as.some(a=>a.playState==='running'&&!looping(a)))return null;
+  const from=[el,...$$('*',el)],at=times(as),c=el.cloneNode(true);
+  c.style.opacity='.01';el.before(c);
+  const to=[c,...$$('*',c)];
+  resume(c,new Map([...at].map(([e,t])=>[to[from.indexOf(e)],t])));
+  grab(roots);return c;
  }
- return {grab,drive,freeze,thaw,forget,remount};
+ return {grab,drive,freeze,thaw,frozen,forget,copy};
 })();
 const playback=(()=>{
  const pager=$('#pager'),page=i=>pager.children[i],strip=$('#strip .hs');
- const sizes=new Map(),mounted=new Set();
+ const sizes=new Map(),mounted=new Map();
  let views=[],centers=[],width=1,left=0,cam=0,raf=0,lastT=0,settle=0,arrived=-1;
- let needsFit=true,flat=false,calm=0;
+ let needsFit=true,flat=false,calm=0,spare=null;
  const roots=()=>[views[cur].p,$('#strip')];
  // 量測時在載入前設 window.__tripMeasure=(區段,毫秒)=>{...}。一般播放不建立時間記錄。
  const begin=()=>globalThis.__tripMeasure?performance.now():null;
@@ -117,29 +122,42 @@ const playback=(()=>{
   if(g.y!==y){g.rail.style.setProperty('--y',y+'px');g.icon.classList.toggle('hid',y>=g.h);g.y=y}
  }
 
- // 只讓目前頁和相鄰頁持有圖層。換圖不留舊網址，預解碼也不阻塞換頁或接管 WebP 備援。
+ /* 場景要趕在看到之前放好，不然連續快滑會先看到一片素色，停下才冒出來。
+    相鄰頁馬上放，其他頁閒著時一次放一頁，放了就留著。只有相鄰頁在橫滑時分層，
+    其他頁併成一張平面圖，很省記憶體，快滑過去時也先有它可看。
+    換圖不留舊網址，預解碼也不阻塞換頁或接管 WebP 備援。 */
  function load(i){
   const v=views[i];if(!v||mounted.has(i))return;
   const t=begin(),s=v.scene;
   s.innerHTML=sceneHTML(i);
   for(const img of $$('img[data-layer]',s)){
    img.src=DATA.img[img.dataset.layer];
-   if(i!==cur&&img.decode){
+   if(Math.abs(i-cur)===1&&img.decode){
     const start=begin();
     img.decode().then(()=>end('decode',start),()=>end('decode-cancel',start));
    }
   }
   v.layers=$$('.L',v.p).map(el=>({el,z:+el.dataset.z}));
-  mounted.add(i);end('mount',t);
+  mounted.set(i,numText(i));
+  if(i!==cur){v.p.classList.add('zz');fold(v,true);moves.freeze(v.scene)}
+  end('mount',t);
  }
- function trim(){
-  for(const i of mounted)if(Math.abs(i-cur)>1){
+ // 有放新的一頁就回傳 true。封面的倒數過了一天要換。
+ function loadNext(far){
+  for(const [i,text] of mounted)if(i!==cur&&text!==numText(i)){
    const v=views[i];moves.forget(v.scene);v.scene.innerHTML='';v.layers=[];mounted.delete(i);
   }
+  for(let d=1;d<=far;d++)for(const i of [cur+d,cur-d])if(views[i]&&!mounted.has(i)){load(i);return true}
+  return false;
+ }
+ function fold(v,again){
+  const o=v.i-cur,f=o!==0&&(flat||Math.abs(o)>1);
+  if(v.flat===f&&!again)return;
+  v.flat=f;v.p.classList.toggle('flat',f);paint(v,Math.sign(o)*width);
  }
  function mount(){
   if(needsFit&&tab==='trip')fit();
-  trim();load(cur);load(cur-1);load(cur+1);moves.thaw(views[cur].scene);
+  load(cur);load(cur-1);load(cur+1);views.forEach(v=>fold(v));moves.thaw(views[cur].scene);
   for(const {p,hero,i} of views){
    p.classList.toggle('zz',i!==cur);hero.classList.toggle('off',i!==cur||tab!=='trip');
   }
@@ -167,7 +185,7 @@ const playback=(()=>{
   item.x=x;item.el.style.transform=item.flat?'translate('+x+'px)':'translate3d('+x+'px,0,0)';
  }
  function paint(v,dx){
-  const f=flat&&v.i!==cur;
+  const f=!!v.flat;
   for(const l of v.layers){if(l.flat!==f){l.flat=f;l.x=null}move(l,dx*l.z)}
  }
  function position(from,withCamera){
@@ -184,19 +202,36 @@ const playback=(()=>{
   cam=Math.sin(t/2600)*60;
   paint(views[cur],(cur-left/width)*width+cam);
  }
- /* 停下後分批做，擠在同一格會頓一下：相鄰兩天逐一定格，視差分層併起來，當天場景再逐層重掛。
-    一次一層，因為整景一起重掛時新舊兩份圖同時佔記憶體，又會卡住。 */
+ // 換到一半就被打斷：丟掉新的那份，舊的還在。
+ function dropSpare(){
+  if(!spare)return;
+  const {v,el}=spare;spare=null;moves.forget(el);el.remove();v.layers=v.layers.filter(l=>l.el!==el);
+ }
+ /* 停下後分批做，擠在同一格會頓一下：其他天逐一定格，視差分層併起來，當天場景再逐層換新。
+    一次一層，因為整景一起換時新舊兩份圖同時佔記憶體，又會卡住。都做完還閒著，就把剩下的天放好。 */
  function rest(){
-  clearTimeout(calm);const near=[...mounted].filter(i=>i!==cur);
+  clearTimeout(calm);dropSpare();
+  const near=[...mounted.keys()].filter(i=>i!==cur&&!moves.frozen(views[i].scene));
   const next=()=>{
    if(tab!=='trip')return;
+   if(loadNext(2)){calm=setTimeout(next,60);return}
    if(near.length){const i=near.shift();if(mounted.has(i))moves.freeze(views[i].scene);calm=setTimeout(next,50);return}
-   flat=true;pager.classList.add('flat');position(cur,true);
-   const v=views[cur],layers=[...v.scene.children];
+   flat=true;views.forEach(v=>fold(v));
+   const v=views[cur],layers=[...v.scene.children],on=()=>tab==='trip'&&flat&&v===views[cur];
+   const ahead=()=>{if(on()&&loadNext(ND))calm=setTimeout(ahead,180)};
    const heal=()=>{
-    if(tab!=='trip'||!flat||v!==views[cur])return;const l=layers.shift();if(!l)return;
-    if(l.isConnected&&!moves.remount(l,roots()))layers.push(l);
-    calm=setTimeout(heal,34);
+    if(!on())return;
+    const l=layers.shift(),item=l&&v.layers.find(x=>x.el===l);
+    if(!l){calm=setTimeout(ahead,180);return}
+    if(!item){heal();return}
+    const c=moves.copy(l,roots());
+    if(!c){layers.push(l);calm=setTimeout(heal,34);return}
+    spare={v,el:c};v.layers.push({el:c,z:item.z});
+    calm=setTimeout(()=>{
+     if(!on())return;
+     spare=null;c.style.opacity='';moves.forget(l);l.remove();v.layers=v.layers.filter(x=>x!==item);
+     calm=setTimeout(heal,34);
+    },90);
    };
    calm=setTimeout(heal,50);
   };
@@ -204,8 +239,8 @@ const playback=(()=>{
  }
  // 橫滑一開始就把分層還回去，視差和原本一樣。
  function wake(){
-  clearTimeout(calm);if(!flat)return;
-  flat=false;pager.classList.remove('flat');position(cur,true);
+  clearTimeout(calm);dropSpare();if(!flat)return;
+  flat=false;views.forEach(v=>fold(v));position(cur,true);
  }
  function loop(t){
   raf=0;if(document.hidden)return;
@@ -225,10 +260,10 @@ const playback=(()=>{
   const t=begin(),before=cur;
   left=pager.scrollLeft;wake();
   const x=left/width,n=clamp(Math.round(x),0,ND);
-  if(n!==cur)select(n);
-  // 連滑跨過原本的相鄰頁時，只補已經露出的場景。一般相鄰滑動不掛載。
-  const a=Math.floor(x),b=Math.ceil(x);
-  if(!mounted.has(a)||!mounted.has(b)){trim();load(a);load(b)}
+  // 滑過一半就先放再下一天。離開這一格再做，不卡住滑動。
+  if(n!==cur){select(n);views.forEach(v=>fold(v));setTimeout(()=>{if(tab==='trip')loadNext(1)})}
+  // 還沒輪到放就露出的，馬上補。
+  load(Math.floor(x));load(Math.ceil(x));
   position(before,!raf||!fx.isConnected);
   clearTimeout(settle);settle=setTimeout(arrive,110);
   end('scroll',t);
@@ -290,7 +325,7 @@ const playback=(()=>{
   sizes.clear();needsFit=true;if(tab!=='trip')return;
   fit();sheetChanged(cur);const top=page(cur).scrollTop;align();onY(views[cur],top);
   // 定格位置是照原本的畫面大小算的，轉向後重來。
-  for(const i of mounted)moves.thaw(views[i].scene);
+  for(const i of mounted.keys())moves.thaw(views[i].scene);
   rest();
  });
  document.addEventListener('visibilitychange',()=>{
