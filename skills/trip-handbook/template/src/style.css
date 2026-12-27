@@ -96,6 +96,7 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .strip{animation:strip var(--t) linear infinite}@keyframes strip{to{transform:translateX(calc(var(--w)*-1*var(--u)))}}
 .bank{animation:bank 7s ease-in-out infinite alternate;transform-origin:0 100%}@keyframes bank{from{transform:rotate(2.4deg)}to{transform:rotate(-3.4deg)}}
 .off *,.off{animation-play-state:paused!important}
+.flat .zz .L{will-change:auto}
 /* 場景由 .off 控制，離頁時另暫停內頁裝飾。 */
 .day.zz .nextday .ic,.day.zz .flag,.day.zz .piece.got svg{animation-play-state:paused!important}
 .sheet{overflow-x:clip;padding:4px 18px calc(var(--sb) + 116px)}

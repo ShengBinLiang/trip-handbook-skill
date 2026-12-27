@@ -21,7 +21,7 @@ function book(days=5,example=false){
    getBoundingClientRect:()=>({top:10,left:20,width,height}),getContext:()=>ctx,
    addEventListener:(k,f)=>listeners[k]=f,scroll:()=>listeners.scroll(),
    scrollTo(o){this.target=o},animate(frames,options){anims.push({frames,...options});return {finished:Promise.resolve()}},
-   replaceWith(){},remove(){},append(child){if(child===fx)fx.parentNode=this;else if(typeof child==='string')this.textContent+=child;else this.children.push(child)},
+   getAnimations:()=>[],contains:()=>false,matches:()=>false,replaceWith(){},remove(){},append(child){if(child===fx)fx.parentNode=this;else if(typeof child==='string')this.textContent+=child;else this.children.push(child)},
    get firstChild(){return this.children[0]},get childNodes(){return this.children},
    querySelector(s){return parts[s]??=element(s)},
    querySelectorAll(s){
@@ -186,4 +186,14 @@ test('隱藏行程時改尺寸，回來保留捲動位置及軌道，維持動�
  b.check(1);assert.deepEqual([p.scrollTop,b.pager.scrollLeft,b.fx.width,b.fx.height],[150,360,720,840]);
  assert.equal(p.parts['.rail'].style['--y'],(150+420*.56-222)+'px');
  assert.ok(b.doc.head.firstChild.textContent.includes('@keyframes walk-foot'));
+});
+test('停下後相鄰兩天併回平面，再橫滑立刻還原視差，當天始終分層',()=>{
+ const b=book();b.scroll(2);b.tick(110);b.tick(160);
+ const style=i=>b.pages[i].parts['.scene'].children[0].style.transform;
+ b.tick(50);b.tick(50);
+ assert.ok(b.pager.classList.contains('flat'));
+ assert.match(style(1),/^translate\(/);assert.match(style(3),/^translate\(/);assert.match(style(2),/^translate3d\(/);
+ b.scroll(2.2);
+ assert.equal(b.pager.classList.contains('flat'),false);
+ for(const i of [2,3])assert.match(style(i),/^translate3d\(/);
 });
