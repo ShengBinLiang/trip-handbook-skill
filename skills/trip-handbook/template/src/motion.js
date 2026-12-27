@@ -1,7 +1,12 @@
 const TAU=Math.PI*2,sin=(a,d=0)=>Math.sin(TAU*a-d),cos=(a,d=0)=>Math.cos(TAU*a-d),RAD=Math.PI/180;
 const mstyle=document.createElement('style');document.head.append(mstyle);const MKF={};let U1=0;
 function kf(name,n,f,unit=1){if(MKF[name])return;MKF[name]=[n,f,unit];if(U1)mstyle.append(rule(name))}
-function setU(h){const w=h/1080;if(!w||w===U1)return;U1=w;mstyle.textContent=Object.keys(MKF).map(rule).join('')}
+// 第一次排版先取樣旅程的姿勢。旋轉只重算 px，不重跑腳步與關節。
+function fitMotion(h){
+ const w=h/1080;if(!w||w===U1)return;
+ if(!U1)for(const k in POSE)motion(k);
+ U1=w;mstyle.textContent=Object.keys(MKF).map(rule).join('');
+}
 function rule(name){
  const [n,f,unit]=MKF[name],m=typeof unit==='number'?unit*U1:parseFloat(unit),v=q=>(q*m).toFixed(4)+'px';let s='';
  for(let i=0;i<=n;i++){const {x=0,y=0,r=0,k=0,sx=1,sy=1,o}=f(i/n);s+=`${(i/n*100).toFixed(2)}%{transform:translate(${v(x)},${v(y)}) rotate(${r.toFixed(2)}deg) skewY(${k.toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})${o==null?'':';opacity:'+o}}`}
