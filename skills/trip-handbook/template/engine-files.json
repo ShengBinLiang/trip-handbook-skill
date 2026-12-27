@@ -1,0 +1,18 @@
+{
+  "trip_format": 1,
+  "files": [
+    "build.py",
+    "normalize.js",
+    "src/album.js",
+    "src/app.js",
+    "src/art.js",
+    "src/icons.js",
+    "src/motion.js",
+    "src/shell.html",
+    "src/sprites.js",
+    "src/style.css",
+    "src/theme-flat.css",
+    "tools/browser.py",
+    "tools/flat.js"
+  ]
+}
