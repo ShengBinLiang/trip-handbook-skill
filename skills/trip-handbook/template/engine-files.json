@@ -3,6 +3,9 @@
   "files": [
     "build.py",
     "normalize.js",
+    "lib/input.js",
+    "lib/input.py",
+    "lib/package.py",
     "src/album.js",
     "src/app.js",
     "src/art.js",
