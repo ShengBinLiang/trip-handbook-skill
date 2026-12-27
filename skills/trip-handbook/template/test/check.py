@@ -1,78 +1,319 @@
 """用法：python test/check.py <輸出資料夾> [pixel|s25|trip|offline ...]"""
-import sys,os,socket,subprocess,time,json
+import argparse
+import json
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
-from playwright.sync_api import sync_playwright
-sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','tools'))
-from browser import launch
-if len(sys.argv)<2: sys.exit(__doc__)
-sys.stdout.reconfigure(encoding='utf-8'); DIST=os.path.abspath(sys.argv[1])
-if not os.path.exists(DIST+'/index.html'): sys.exit(f'{DIST} 裡沒有 index.html，先建置')
-SIZE={'pixel':(412,800,2.625),'s25':(360,680,3)}
-AUDIT="""()=>{const o=[],v=document.querySelector('.view:not([hidden])'),r=tab==='trip'?page(cur):v;if(r.scrollWidth>r.clientWidth+1)o.push('橫向溢出');
- for(const e of r.querySelectorAll('button,a,input,select')){const b=e.getBoundingClientRect();if(b.width&&(b.height<44||b.width<44)&&e.type!=='file')o.push('太小 '+(e.textContent||e.id).slice(0,12)+Math.round(b.width)+'x'+Math.round(b.height))}
- for(const e of r.querySelectorAll('h1,h2,h3,p,span,small,strong,b')){if(e.closest('.scene,.hs,#dish'))continue;const b=e.getBoundingClientRect();if(b.width&&(b.right>innerWidth+1||b.left<-1))o.push('跑出畫面 '+e.textContent.slice(0,14));if(parseFloat(getComputedStyle(e).fontSize)<13)o.push('字太小 '+e.textContent.slice(0,9))}
- return [...new Set(o)].slice(0,12)}"""
-SHEETS="""async()=>{const bad=/undefined|\\[object|NaN|null/,B=document.querySelector('#body');const t=async(n,f,c)=>{for(let i=0;i<c;i++){await f(i);if(bad.test(B.textContent))return n+i}};
- return await t('預約',openBk,BOOK.length)||await t('美食',openFood,FOOD.length)||await t('花費',openCost,COSTS.length)||await t('下車點',openMap,MAPS.length)||await t('飯店',openHotel,HOTELS.length)||await t('航班',openFlight,FL.length)||true}"""
-BROKEN="[...document.images].filter(i=>i.src&&i.complete&&!i.naturalWidth).length"
-class Serve:
-    def __enter__(s):
-        k=socket.socket(); k.bind(('127.0.0.1',0)); port=k.getsockname()[1]; k.close()
-        s.p=subprocess.Popen([sys.executable,'-m','http.server',str(port),'--bind','127.0.0.1','-d',DIST],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); s.url=f'http://127.0.0.1:{port}/'
-        for _ in range(50):
-            try: socket.create_connection(('127.0.0.1',port),.2).close(); break
-            except OSError: time.sleep(.1)
-        return s
-    def stop(s): s.p.kill(); s.p.wait()
-    def __exit__(s,*a): s.stop()
-def run(kind):
-    out=[]; ok=lambda n,v:out.append(('OK  ' if v is True else 'FAIL')+f' {kind} {n}'+('' if v is True else f' → {v}'))
-    w,h,dpr=SIZE.get(kind,SIZE['pixel'])
-    with Serve() as sv,sync_playwright() as p:
-        b=launch(p); c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr if kind in SIZE else 1,is_mobile=True,has_touch=True,reduced_motion='reduce' if kind=='s25' else 'no-preference')
-        g=c.new_page(); g.set_default_timeout(6000); g.set_default_navigation_timeout(30000); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:300])); E=g.evaluate; W=g.wait_for_timeout
-        if kind=='trip':
-            g.goto(sv.url); W(1500); d=min(1,E("ND")-1); ms=E(f"D0+{d}*864e5+T0[{d}][0]*6e4-TRIP.tz*36e5+36e5"); g.close(); g=c.new_page(); g.on('pageerror',lambda e:er.append(str(e)[:300])); E=g.evaluate; W=g.wait_for_timeout
-            g.clock.install(time=ms/1000); g.goto(sv.url); g.clock.run_for(5000); W(1200)
-            ok('打開就是今天',E("cur")==d+1 or E("cur")); ok('標出現在這站',E("document.querySelector('.stop.cur')?.dataset.k==='0'"))
-        elif kind=='offline':
-            g.goto(sv.url); W(1500); E("navigator.serviceWorker.ready.then(()=>1)"); W(800); g.reload(); W(1500); sv.stop(); g.reload(); W(1800)
-            ok('沒網路也能打開',E("document.querySelectorAll('.day').length===ND+1")); E("openDay(1)"); W(1200); ok('離線圖片都在',E(BROKEN)==0)
+from datetime import datetime, timezone
+from pathlib import Path
+
+from playwright.sync_api import TimeoutError
+from upgrade import SIZES, built, tab
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from browser import go_day, page, serve
+
+KINDS = (*SIZES, 'trip', 'offline')
+AUDIT = """() => {
+  const o=[], v=document.querySelector('.view:not([hidden])');
+  const r=v.id==='trip' ? document.querySelector('#pager').children[
+    document.querySelector('#strip [aria-current="date"]').dataset.page] : v;
+  if(r.scrollWidth>r.clientWidth+1)o.push('橫向溢出');
+  for(const e of r.querySelectorAll('button,a,input,select')){
+    const b=e.getBoundingClientRect();
+    if(b.width&&(b.height<44||b.width<44)&&e.type!=='file')
+      o.push('太小 '+(e.textContent||e.id).slice(0,12)+Math.round(b.width)+'x'+Math.round(b.height));
+  }
+  for(const e of r.querySelectorAll('h1,h2,h3,p,span,small,strong,b')){
+    if(e.closest('.scene,.hs,#dish,#steam'))continue;
+    const b=e.getBoundingClientRect();
+    if(b.width&&(b.right>innerWidth+1||b.left<-1))o.push('跑出畫面 '+e.textContent.slice(0,14));
+    if(parseFloat(getComputedStyle(e).fontSize)<13)o.push('字太小 '+e.textContent.slice(0,9));
+  }
+  return [...new Set(o)].slice(0,12);
+}"""
+SHEETS = r"""async () => {
+  const bad=/undefined|\[object|NaN|null/, body=document.querySelector('#body');
+  for(const [name,open,items] of [['預約',openBk,BOOK],['美食',openFood,FOOD],
+      ['花費',openCost,COSTS],['下車點',openMap,MAPS],['飯店',openHotel,HOTELS],['航班',openFlight,FL]]){
+    for(let i=0;i<items.length;i++){
+      await open(i);
+      if(bad.test(body.textContent))return name+i;
+    }
+  }
+  return true;
+}"""
+BOTTOM = """() => {
+  const v=document.querySelector('.view:not([hidden])');
+  v.scrollTop=1e6;
+  return v.querySelector('.pad').lastElementChild.getBoundingClientRect().bottom
+    <= document.querySelector('#dock').getBoundingClientRect().top;
+}"""
+BROKEN = "[...document.images].filter(i=>i.src&&i.complete&&!i.naturalWidth).length"
+SAVED = "JSON.parse(localStorage.getItem(DATA.trip.key))"
+
+# 在第一站與下一站之間取樣，一天的旅程也能測，且不會跨到隔天。
+TRIP_TIME = """() => {
+  const {trip,cfg:{t0}}=DATA, d=Math.min(1,t0.length-1);
+  const [first,next=1440]=t0[d], minute=Math.min(first+60,next-1);
+  return [d+1,Date.parse(trip.start+'T00:00:00Z')+d*864e5+minute*6e4-trip.tz*36e5];
+}"""
+
+
+def check_trip(g, url, ok):
+    g.goto(url)
+    day, ms = g.evaluate(TRIP_TIME)
+    g.clock.set_fixed_time(datetime.fromtimestamp(ms/1000, timezone.utc))
+    g.reload()
+    g.wait_for_selector('#boot', state='detached')
+    ok('打開就是今天', g.locator('#strip [aria-current=date]').get_attribute('data-page') == str(day))
+    ok('標出現在這站', g.evaluate("document.querySelector('.stop.cur')?.dataset.k==='0'"))
+
+
+def check_offline(g, root, ok):
+    with serve(root) as url:
+        g.goto(url)
+        g.wait_for_function("""async () => {
+          const r=await navigator.serviceWorker.getRegistration();
+          return r?.active?.state==='activated';
+        }""")
+        g.reload()
+        g.wait_for_function('() => !!navigator.serviceWorker.controller')
+    g.context.set_offline(True)
+    g.reload()
+    g.wait_for_selector('#boot', state='detached')
+    ok('沒網路也能打開', g.evaluate("document.querySelectorAll('.day').length===DATA.days.length+1"))
+    go_day(g, 1)
+    ok('離線圖片都在', g.evaluate(BROKEN) == 0)
+
+
+def layout(g, days, ok):
+    bad = {}
+    for index in range(days+1):
+        go_day(g, index)
+        g.evaluate("document.querySelectorAll('.pre').forEach(e=>e.classList.remove('pre'))")
+        g.wait_for_timeout(700)  # 等站點的位移動畫結束再量邊界。
+        issues = g.evaluate(AUDIT)
+        if issues:
+            bad[f'第{index}頁'] = issues
+    for name in ('food', 'book', 'prep', 'cash'):
+        tab(g, name)
+        g.wait_for_selector(f'#{name} .pad', state='attached')
+        g.wait_for_timeout(500)
+        issues = g.evaluate(AUDIT)
+        if issues:
+            bad[name] = issues
+        if not g.evaluate(BOTTOM):
+            bad[name+'底部'] = '被選單蓋住'
+    ok('版面', bad or True)
+    ok('每張面板都打得開', g.evaluate(SHEETS))
+    g.evaluate("document.querySelector('#dlg').close()")
+    tab(g, 'trip')
+
+
+def celebrate(g, album):
+    if not album:
+        # 舊版可能有延遲出現的專屬演出，也可能只有彩紙。
+        g.wait_for_timeout(1500)
+        g.wait_for_selector('#award', state='detached', timeout=9600)
+        return
+    animation = '#award .press' if album == 'book' else '#award .peel'
+    try:
+        g.wait_for_selector(animation, state='attached', timeout=3000)
+    except TimeoutError:
+        return False, False
+    try:
+        g.wait_for_selector('#award', state='detached', timeout=9600)
+    except TimeoutError:
+        return True, False
+    return True, True
+
+
+def completion(g, ok):
+    go_day(g, 1)
+    # 由成品宣告的獎勵決定驗收項目。沒有相簿的旅程仍驗證完成與取消。
+    kind = g.evaluate('DATA.album?.kind')
+    album = kind if kind in ('book', 'map', 'picture') else None
+    g.evaluate("""document.querySelectorAll('#pager [data-stop^="0_"]').forEach(e=>e.click())""")
+    ok('勾完一天', g.evaluate(SAVED + ".day0===true&&document.querySelectorAll('#strip .fin').length===1"))
+
+    award = celebrate(g, album)
+    if album:
+        ok('集章動畫', award[0])
+        ok('慶祝畫面會自己關', award[1])
+        ok('只完成一天', g.evaluate("""() => {
+          const days=DATA.days, root=document.querySelector('#album');
+          if(!root || !document.querySelector('#pager .day:nth-child(2) .piece.got'))return false;
+          if(DATA.album.kind!=='book')
+            return root.querySelectorAll('svg>path[fill="#f3ead8"]').length===days.length-1;
+          const leaves=[...root.querySelectorAll('.leaf')];
+          return leaves.length===days.length &&
+            leaves.every((l,d)=>l.querySelectorAll('.on').length===(d?0:days[0][6].length));
+        }"""))
+    first = g.locator('#pager [data-stop="0_0"]')
+    first.evaluate('b => b.click()')
+    undone = g.evaluate(SAVED + ".day0===false&&!document.querySelector('#strip .fin')")
+    if album:
+        undone = undone and g.evaluate("!!document.querySelector('#pager .day:nth-child(2) .piece:not(.got)')")
+    ok('取消打勾會退回', undone)
+    first.evaluate('b => b.click()')
+    celebrate(g, album)
+
+
+def navigation(g, ok):
+    if g.evaluate("DAYS.some(d=>d[6].some(s=>s[4]))"):
+        ok('導航有地名', g.evaluate("""() => {
+          const a=[...document.querySelectorAll('.stop a.btn')].map(a=>decodeURIComponent(a.href));
+          return a.length>0 && a.every(x=>/(keyword|query)=[^&]+/.test(x));
+        }"""))
+    if not g.evaluate('HOTELS.length'):
+        return
+    g.evaluate('openHotel(0)')
+    g.fill('#body [data-save=hotel0]', '測試飯店')
+    g.fill('#body [data-save=addr0]', '測試路 1 號')
+    taxi = g.evaluate('!!TRIP.taxi')
+    ok('填飯店後出現按鈕', g.locator('#ha .btn').count() == (2 if taxi else 1))
+    if taxi:
+        g.locator('#ha [data-taxi]').click()
+        ok('給司機看的卡片', bool(g.inner_text('.to')) or '空白')
+    g.click('#x')
+
+
+def cash_and_tickets(g, root, ok):
+    tab(g, 'cash')
+    currency = g.evaluate('CUR&&CUR.code')
+    if currency:
+        g.click(f'[data-cy="{currency}"]')
+        g.fill('#rate', '4.5')
+    g.fill('#amt', '100')
+    g.fill('#memo', '晚餐')
+    g.click('[data-act=addcost]')
+    g.wait_for_timeout(1100)
+    total = g.inner_text('#sum')
+    ok('記帳換匯', total == ('NT$ 450' if currency else 'NT$ 100') or total)
+
+    tab(g, 'book')
+    g.wait_for_selector('#passes', state='attached')
+    tickets = g.locator('#book [data-tk]:visible')
+    if not g.evaluate('!!(FL.length || HOTELS.length || BOOK.length)'):
+        return False
+    tickets.first.click()
+    g.set_input_files('#pick', root / 'icon-180.png')
+    g.wait_for_selector('#dlg .tix')
+    ok('放入憑證', g.locator('.tix').count() == 1)
+    g.click('#x')
+    return True
+
+
+def draw(g, ok):
+    tab(g, 'food')
+    if g.evaluate("FOOD.some(f=>f.g!=='禮')"):
+        start = time.perf_counter()
+        g.click('.draw .btn')
+        g.wait_for_selector('#body h2', state='visible')
+        elapsed = time.perf_counter() - start
+        ok('抽餐廳有完整動畫', elapsed > 1.2 or f'{elapsed:.1f} 秒就出結果')
+        g.click('#x')
+
+
+def backup(g, ticket, ok):
+    saved = g.evaluate('localStorage.getItem(DATA.trip.key)')
+    g.reload()
+    g.wait_for_selector('#boot', state='detached')
+    tab(g, 'cash')
+    ok('重開後資料還在', g.evaluate("""!!document.querySelector('#strip [data-page="1"].fin')
+       && document.querySelectorAll('#cash [data-del]').length===1"""))
+    ok('憑證還在', g.evaluate("tdb('keys').then(k=>k.length)") == int(ticket))
+
+    # 清除本次測試的旅程再重載，從準備頁操作還原，不改寫記憶體中的狀態。
+    g.evaluate('localStorage.removeItem(DATA.trip.key)')
+    g.reload()
+    g.wait_for_selector('#boot', state='detached')
+    tab(g, 'prep')
+    g.click('#prep [data-act=backup]')
+    g.fill('#imp', saved)
+    g.click('[data-act=imp]')
+    ok('備份可還原', g.evaluate(SAVED + """.day0===true &&
+       !!document.querySelector('#strip [data-page="1"].fin')"""))
+    g.click('#prep [data-act=backup]')
+    g.fill('#imp', json.dumps({'k': json.loads(saved)['k']+'-other', 'todo0': True}))
+    g.click('[data-act=imp]')
+    ok('別趟旅程的備份會擋下', g.is_visible('#dlg[open] #imp') and g.evaluate('!' + SAVED + '.todo0'))
+    g.click('#x')
+
+
+def turn(g, days, ok):
+    # 保留原有的停滑後 2 秒 FPS 門檻；滑動期間的逐格數據由 swipe.py 記錄。
+    go_day(g, days-1)
+    g.evaluate("""i => {
+      const p=document.querySelector('#pager');
+      p.scrollTo({left:i*p.clientWidth,behavior:'smooth'});
+    }""", days)
+    g.wait_for_timeout(1300)
+    current = g.locator('#strip [aria-current=date]').get_attribute('data-page')
+    ok('左右滑換天', current == str(days) or current)
+    fps = g.evaluate("""new Promise(r=>{
+      let n=0,t=performance.now();
+      (function k(){n++;performance.now()-t<2000?requestAnimationFrame(k):r(n/2)})()
+    })""")
+    ok(f'流暢度 {fps:.0f} fps', fps >= 50 or f'{fps:.0f}')
+    ok('沒有破圖', g.evaluate(BROKEN) == 0)
+
+
+def check_phone(g, root, url, ok):
+    g.goto(url, wait_until='commit')
+    try:
+        g.wait_for_selector('#boot', state='attached')
+        boot = True
+    except TimeoutError:
+        boot = False
+    ok('開場動畫', boot)
+    g.wait_for_load_state()
+    g.wait_for_selector('#boot', state='detached')
+    days = g.evaluate('DATA.days.length')
+    layout(g, days, ok)
+    completion(g, ok)
+    navigation(g, ok)
+    ticket = cash_and_tickets(g, root, ok)
+    draw(g, ok)
+    backup(g, ticket, ok)
+    # 還原會重建行程與日期列，重開後再由可見的日期按鈕操作。
+    g.reload()
+    g.wait_for_selector('#boot', state='detached')
+    turn(g, days, ok)
+
+
+def run(root, kind):
+    out, errors = [], []
+
+    def ok(name, value):
+        prefix = 'OK  ' if value is True else 'FAIL'
+        detail = '' if value is True else f' → {value}'
+        out.append(f'{prefix} {kind} {name}{detail}')
+
+    w, h, dpr = SIZES.get(kind, SIZES['pixel'])
+    with page(w, h, dpr if kind in SIZES else 1, errors=errors, is_mobile=True, has_touch=True,
+              reduced_motion='reduce' if kind == 's25' else 'no-preference') as g:
+        if kind == 'offline':
+            check_offline(g, root, ok)
         else:
-            g.goto(sv.url,wait_until='commit'); boot=True
-            try: g.wait_for_selector('#boot',state='attached')
-            except Exception: boot=False
-            ok('開場動畫',boot); g.wait_for_load_state(); W(2300); n=E("ND"); bad={}
-            for i in range(n+1):
-                E(f"openDay({i})"); W(1050 if i else 200); E("document.querySelectorAll('.pre').forEach(e=>e.classList.remove('pre'))"); W(500); r=E(AUDIT)
-                if r: bad[f'第{i}頁']=r
-            for t in('food','book','prep','cash'):
-                g.click(f'#dock [data-go={t}]'); W(500); r=E(AUDIT)
-                if r: bad[t]=r
-                if not E("()=>{const v=document.querySelector('.view:not([hidden])');v.scrollTop=1e6;return v.querySelector('.pad').lastElementChild.getBoundingClientRect().bottom<=document.querySelector('#dock').getBoundingClientRect().top}"): bad[t+'底部']='被選單蓋住'
-            ok('版面',bad or True); ok('每張面板都打得開',E(SHEETS)); E("dlg.close()"); W(400)
-            g.click('#dock [data-go=trip]'); W(300); E("openDay(1)"); W(1200); E("page(1).querySelectorAll('[data-stop]').forEach(e=>e.click())"); W(900); ok('勾完一天',E("S.day0===true&&document.querySelectorAll('#strip .fin').length===1"))
-            BK=E("AL.kind==='book'"); ok('集章動畫',E("!!document.querySelector('#award .peel,#award .press')")); GONE=lambda:next((True for _ in range(24) if E("!document.querySelector('#award')") or W(400)),False); W(900); ok('慶祝畫面會自己關',GONE())
-            ok('只完成一天',E("document.querySelectorAll('.leaf').length===ND&&[...document.querySelectorAll('.leaf')].every((l,d)=>l.querySelectorAll('.on').length===(d?0:DAYS[0][6].length))&&page(1).querySelector('.piece').classList.contains('got')") if BK else E("document.querySelectorAll('#album svg>path[fill=\"#f3ead8\"]').length===ND-1&&page(1).querySelector('.piece').classList.contains('got')"))
-            E("document.querySelector('[data-stop=\"0_0\"]').click()"); W(500); ok('取消打勾會退回',E("S.day0===false&&document.querySelectorAll('#strip .fin').length===0&&!page(1).querySelector('.piece').classList.contains('got')")); E("document.querySelector('[data-stop=\"0_0\"]').click()"); W(1500); GONE(); W(300)
-            if E("DAYS.some(d=>d[6].some(s=>s[4]))"): ok('導航有地名',E("(()=>{const a=[...document.querySelectorAll('.stop a.btn')].map(a=>decodeURIComponent(a.href));return a.length>0&&a.every(x=>/(keyword|query)=[^&]+/.test(x))||a.join()})()"))
-            if E("HOTELS.length"):
-                E("openHotel(0)"); W(400); g.fill('#body [data-save=hotel0]','測試飯店'); g.fill('#body [data-save=addr0]','測試路 1 號'); ok('填飯店後出現按鈕',g.locator('#ha .btn').count()==(2 if E("!!TRIP.taxi") else 1))
-                if E("!!TRIP.taxi"): g.locator('#ha [data-taxi]').click(); W(400); ok('給司機看的卡片',bool(g.inner_text('.to')) or '空白')
-                g.click('#x'); W(400)
-            g.click('#dock [data-go=cash]'); W(400); cur=E("CUR&&CUR.code"); amt=100
-            if cur: g.click(f'[data-cy={cur}]'); g.fill('#rate','4.5'); amt=450
-            g.fill('#amt','100'); g.fill('#memo','晚餐'); g.click('[data-act=addcost]'); W(1100); ok('記帳換匯',g.inner_text('#sum')==f'NT$ {amt}' or g.inner_text('#sum'))
-            g.click('#dock [data-go=book]'); W(400); tk=g.locator('#book [data-tk]:visible').count()>0
-            if tk: g.locator('#book [data-tk]:visible').first.click(); W(400); g.set_input_files('#pick',DIST+'/icon-180.png'); W(900); ok('放入憑證',g.locator('.tix').count()==1); g.click('#x'); W(500)
-            g.click('#dock [data-go=food]'); W(400); t=time.time()
-            if E("FOOD.some(f=>f.g!=='禮')"): g.click('.draw .btn'); g.wait_for_selector('#body h2',state='visible'); s=time.time()-t; ok('抽餐廳有完整動畫',s>1.2 or f'{s:.1f} 秒就出結果'); g.click('#x'); W(300)
-            bk=E("JSON.stringify(S)"); g.reload(); W(2000); ok('重開後資料還在',E("S.day0===true&&S.exp.length===1")); ok('憑證還在',E("tdb('keys').then(k=>k.length)")==int(tk))
-            E("localStorage.clear();S={};openBackup()"); W(300); g.fill('#imp',bk); g.click('[data-act=imp]'); W(300); ok('備份可還原',E("S.day0===true")); E("openBackup()"); W(300); g.fill('#imp','{"k":"other","todo0":true}'); g.click('[data-act=imp]'); W(300); ok('別趟旅程的備份會擋下',E("!S.todo0")); E("dlg.close()"); W(700)
-            E(f"openDay({n-1})"); W(1300); E(f"pager.scrollTo({{left:{n}*pager.clientWidth,behavior:'smooth'}})"); W(1300); ok('左右滑換天',E("cur")==n or E("cur"))
-            f=E("new Promise(r=>{let n=0,t=performance.now();(function k(){n++;performance.now()-t<2000?requestAnimationFrame(k):r(n/2)})()})"); ok(f'流暢度 {f:.0f} fps',f>=50 or f'{f:.0f}'); ok('沒有破圖',E(BROKEN)==0)
-        ok('沒有程式錯誤',er or True); b.close()
+            with serve(root) as url:
+                if kind == 'trip':
+                    check_trip(g, url, ok)
+                else:
+                    check_phone(g, root, url, ok)
+        ok('沒有程式錯誤', errors or True)
     return out
-kinds=sys.argv[2:] or ['pixel','s25','trip','offline']
-with ThreadPoolExecutor(2) as ex: res=[x for r in ex.map(run,kinds) for x in r]
-print('\n'.join(res)); sys.exit(any(x.startswith('FAIL') for x in res))
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=built)
+    parser.add_argument('kinds', nargs='*', choices=KINDS)
+    args = parser.parse_args()
+    with ThreadPoolExecutor(2) as pool:
+        reports = pool.map(lambda kind: run(args.root, kind), args.kinds or KINDS)
+        results = [line for report in reports for line in report]
+    print('\n'.join(results))
+    sys.exit(any(line.startswith('FAIL') for line in results))
