@@ -1,11 +1,15 @@
 """用法：python test/check.py <輸出資料夾> [pixel|s25|trip|offline ...]"""
 import argparse
 import json
+import subprocess
 import sys
 import time
+import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 from playwright.sync_api import TimeoutError
 from upgrade import SIZES, built, tab
@@ -73,12 +77,8 @@ def check_trip(g, url, ok):
 def check_offline(g, root, ok):
     with serve(root) as url:
         g.goto(url)
-        g.wait_for_function("""async () => {
-          const r=await navigator.serviceWorker.getRegistration();
-          return r?.active?.state==='activated';
-        }""")
-        g.reload()
-        g.wait_for_function('() => !!navigator.serviceWorker.controller')
+        # 用同步條件等首次開啟的頁面被接管且啟用完成，避免重載打斷接管。
+        g.wait_for_function("() => navigator.serviceWorker.controller?.state==='activated'")
     g.context.set_offline(True)
     g.reload()
     g.wait_for_selector('#boot', state='detached')
@@ -304,6 +304,59 @@ def run(root, kind):
                     check_phone(g, root, url, ok)
         ok('沒有程式錯誤', errors or True)
     return out
+
+
+class OfflineTest(unittest.TestCase):
+    """不開瀏覽器的對照測試：python -B -m unittest discover -s test -p check.py"""
+
+    def check_states(self, *states):
+        # 每一格是 (active.state, 這頁是否已被接管)。直接跑檢查用的 JS。
+        def wait(script):
+            nonlocal states
+            # Playwright 先判斷回傳值是否為真，Promise 即使解出 false 也會停止輪詢。
+            probe = """
+              for(const [i,[state,claimed]] of %s.entries()){
+                const active=state && {state};
+                const navigator={serviceWorker:{getRegistration:async()=>({active}),
+                  controller:claimed ? active : null}};
+                if((%s)()){console.log(i); break}
+              }
+            """ % (json.dumps(states), script)
+            hit = subprocess.check_output(['node', '-e', probe], text=True).strip()
+            if not hit:
+                raise TimeoutError(script)
+            states = states[int(hit):]
+
+        def reload():
+            nonlocal states
+            if not g.context.set_offline.called and states[0][0] != 'activated':
+                # 模擬提早重載，claim 發生在兩頁交替時，新頁一直沒有 controller。
+                states = [('activated', False)]
+            else:
+                g.context.set_offline.assert_called_once_with(True)
+                self.assertEqual(states[0], ('activated', True))
+
+        self.g = g = Mock()
+        g.wait_for_function.side_effect = wait
+        g.reload.side_effect = reload
+        g.evaluate.side_effect = [True, 0]
+        with patch.dict(globals(), serve=lambda _: nullcontext('http://localhost/'), go_day=Mock()):
+            check_offline(g, None, Mock())
+        g.reload.assert_called_once_with()
+
+    def test_slow_install(self):
+        self.check_states((None, False), ('activating', False), ('activating', True), ('activated', True))
+
+    def test_late_controller(self):
+        self.check_states(('activated', False), ('activated', True))
+
+    def test_not_ready(self):
+        for state in [(None, False), ('activating', True), ('activated', False)]:
+            with self.subTest(state=state):
+                with self.assertRaises(TimeoutError):
+                    self.check_states(state)
+                self.g.context.set_offline.assert_not_called()
+                self.g.reload.assert_not_called()
 
 
 if __name__ == '__main__':
