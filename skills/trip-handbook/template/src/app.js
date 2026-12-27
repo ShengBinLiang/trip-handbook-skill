@@ -32,7 +32,8 @@ function box(n,o){
  const X=o.a?`${o.a}:${u(o.x)}`:`left:calc(50% + ${((x0-o.f)*s+(o.dx||0)).toFixed(1)}*var(--u))`;
  return `${X};${o.a==='right'?'left:auto;':o.a?'right:auto;':''}top:${u(top)};width:${u(w*s)};height:${u(h*s)};right-:0`.replace(/;right-:0/,'');
 }
-const im=n=>`<img alt="" draggable="false" src="${DATA.img[n]}" style="width:100%;height:100%">`;
+// 掛載時才指定 src，避免每次都讓 HTML 剖析器讀完整的內嵌圖。
+const im=n=>`<img alt="" draggable="false" data-layer="${esc(n)}" style="width:100%;height:100%">`;
 function wheel(o,W){
  const s=o.s,[x,y,d]=M[W.rim],cx=(x+d/2-o.f)*s+o.dx,cy=1080-(1080-y-d/2)*s+o.dy,D=d*s,r=W.r*s,w=W.w*s,h=W.h*s,Z='width:0;height:0;right:auto;bottom:auto';
  let c='';for(let i=0;i<W.n;i++){const a=i*2*Math.PI/W.n;c+=`<i class="cab" style="left:${u(Math.cos(a)*r-w/2)};top:${u(Math.sin(a)*r-h/2)};width:${u(w)};height:${u(h)};right:auto;bottom:auto">${im(W.cab(i))}</i>`}
@@ -52,10 +53,8 @@ function sceneHTML(i){
 
 const fx=document.createElement('canvas');fx.className='fx';const fc=fx.getContext('2d');
 const party=$('#party'),pc=party.getContext('2d');
-let P=[],Q=[],fxk='petal',raf=0,lastT=0,emit=0;
+let P=[],Q=[],fxk='petal',emit=0;
 const CONF=()=>[...PAL[cur],'#fff','#ffd43b'];
-const SZ=new Map();
-function size(c){const z=SZ.get(c);if(z)return z;const r=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}c.getContext('2d').setTransform(r,0,0,r,0,0);if(w)SZ.set(c,[w,h]);return[w,h]}
 function boom(x,y,n=46,cols){cols=cols||['#ffd43b','#ff5b9d','#54e1ff','#fff','#ff8a50','#a99cff'];const c=cols[Math.random()*cols.length|0],c2=cols[Math.random()*cols.length|0];
  for(let i=0;i<n;i++){const a=i/n*6.283,v=rnd(70,190);P.push({k:'spark',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:85,l:rnd(.8,1.5),t:0,s:rnd(1.6,3),c:i%3?c:c2,dr:.965})}}
 function spawn(k,x,y,b){
@@ -90,16 +89,13 @@ function step(arr,g,dt){
  g.globalAlpha=1;return arr.filter(p=>p.t<p.l);
 }
 let partyOn=false;
-function loop(t){
- raf=0;if(document.hidden)return;
- const dt=Math.min(.05,(t-lastT)/1000||.016);lastT=t;
- const live=tab==='trip'&&fx.isConnected;
- if(live){camera(t);const [w,h]=size(fx);fc.clearRect(0,0,w,h);emit+=dt;const r=RATE[fxk];while(emit>r){emit-=r;if(P.length<170)spawn(fxk)}P=step(P,fc,dt)}
- if(Q.length){partyOn=true;const [w,h]=size(party);pc.clearRect(0,0,w,h);Q=step(Q,pc,dt)}else if(partyOn){partyOn=false;pc.clearRect(0,0,party.width,party.height)}
- if(live||Q.length)raf=requestAnimationFrame(loop);
+function resetParticles(i){P=[];emit=RATE[fxk=FXKIND[i]]}
+function drawParticles(dt){
+ const [w,h]=size(fx);fc.clearRect(0,0,w,h);emit+=dt;const r=RATE[fxk];while(emit>r){emit-=r;if(P.length<170)spawn(fxk)}P=step(P,fc,dt)
 }
-const run=()=>{if(!raf){lastT=performance.now();raf=requestAnimationFrame(loop)}};
-document.addEventListener('visibilitychange',run);
+function drawParty(dt){
+ if(Q.length){partyOn=true;const [w,h]=size(party);pc.clearRect(0,0,w,h);Q=step(Q,pc,dt)}else if(partyOn){partyOn=false;pc.clearRect(0,0,party.width,party.height)}
+}
 function confetti(x,y,n=40,pow=1){
  try{navigator.vibrate?.(pow>1?[20,40,30]:14)}catch{}
  const c=CONF();
@@ -149,71 +145,15 @@ function coverHTML(){
  <div class="block"><h3>${zh(ND)}天怎麼走</h3><div class="trail">${DAYS.map((x,d)=>`<button data-page="${d+1}" style="--c:${PAL[d+1][0]};--c2:${PAL[d+1][1]}"><span class="d f">${dt(d).getUTCDate()}<small>週${wk(d)}</small></span><img alt="" src="${DATA.img['t'+(d+1)]}"><span><strong>${x[0]}</strong><em>${x[1]}</em></span></button>`).join('')}</div></div>${albumHTML()}</div>`;
 }
 /*ALBUM*/
-const pager=$('#pager');
-function buildDays(){pager.innerHTML=Array.from({length:ND+1},(_,i)=>`<article class="day" data-i="${i}" style="${vars(i)}" aria-label="${i?dstr(i-1)+DAYS[i-1][0]:'出發總覽'}">${i?dayHTML(i):coverHTML()}</article>`).join('');$$('.day').forEach(watchDay)}
-const page=i=>pager.children[i];
-function rebuild(i){const p=page(i),y=p.scrollTop,sc=$('.scene',p),keep=[...sc.childNodes];const t=document.createElement('div');t.innerHTML=i?dayHTML(i):coverHTML();$('.sheet',p).replaceWith($('.sheet',t));$$('.pre',p).forEach(e=>e.classList.remove('pre'));p.scrollTop=y;measure(p)}
-function watchDay(p){
- const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('pre');io.unobserve(e.target)}}),{root:p,rootMargin:'0px 9999px -7% 9999px'});
- $$('.pre',p).forEach(e=>io.observe(e));
- p.addEventListener('scroll',()=>onY(p),{passive:true});
-}
-let geo=new Map();
-function measure(p){const l=$('.line',p),r=$('.rail',p);if(!l)return;geo.set(p,{t:l.offsetTop+22,h:r.offsetHeight,n:$$('.stop',p).map(s=>s.offsetTop)})}
-function onY(p){
- const hero=$('.hero',p),max=-parseFloat(getComputedStyle(hero).top),q=clamp(p.scrollTop/max,0,1);
- hero.style.setProperty('--q',q.toFixed(3));
- const g=geo.get(p);if(!g)return;
- const y=clamp(p.scrollTop+p.clientHeight*.56-g.t,0,g.h);const r=$('.rail',p);r.style.setProperty('--y',y+'px');
- $('i',r).classList.toggle('hid',y>=g.h);
-}
-function onX(){
- const W=pgW=pager.clientWidth||pgW,x=(pgX=pager.scrollLeft)/W;
- for(const p of pager.children){const i=+p.dataset.i,o=i-x;if(Math.abs(o)>1.05)continue;
-  for(const l of $$('.L',p))l.style.transform=`translate3d(${((o*W+(i===cur?cam:0))*l.dataset.z).toFixed(1)}px,0,0)`;
-  $('.cap',p).style.transform=`translate3d(${(o*W*.45).toFixed(1)}px,0,0)`}
- const n=Math.round(x);if(n!==cur&&!jumping)setCur(n);
-}
-let cam=0,camP=null,camL=[],pgW=1,pgX=0;
-function camera(t){
- cam=Math.sin(t/2600)*60;const p=page(cur);if(camP!==p||!camL[0]?.isConnected){camP=p;camL=$$('.L',p)}
- const W=pgW,o=cur-pgX/W;
- for(const l of camL)l.style.transform=`translate3d(${((o*W+cam)*l.dataset.z).toFixed(1)}px,0,0)`;
-}
-let settle;pager.addEventListener('scroll',()=>{onX();clearTimeout(settle);settle=setTimeout(arrive,110)},{passive:true});
-function mount(){
- for(const p of pager.children){const i=+p.dataset.i,s=$('.scene',p),near=Math.abs(i-cur)<=1;
-  if(near&&!s.firstChild)s.innerHTML=sceneHTML(i);if(!near&&s.firstChild)s.innerHTML='';
-  p.classList.toggle('zz',i!==cur);$('.hero',p).classList.toggle('off',i!==cur||tab!=='trip')}
-}
-const thm=(e,p)=>['--main','--deep','--pop'].forEach((k,i)=>e.style.setProperty(k,p[i]));let TH;
-function theme(p){TH=p;$$('.th').forEach(e=>thm(e,p));document.body.style.setProperty('--bg',p[1]);$('#app').style.setProperty('--bg',p[0]);$('meta[name=theme-color]').content=p[1]}
-function setCur(n){
- cur=clamp(n,0,ND);if(tab==='trip')theme(PAL[cur]);
- $$('#strip button').forEach((b,i)=>i===cur?b.setAttribute('aria-current','date'):b.removeAttribute('aria-current'));
- const b=$('#strip .hs').children[cur],h=$('#strip .hs');h.scrollTo({left:b.offsetLeft-h.clientWidth/2+b.offsetWidth/2,behavior:'smooth'});
- onY(page(cur));$$('.day').forEach((p,i)=>p.classList.toggle('near',i===cur));
-}
-let arrived=-1;
-function arrive(pop){
- mount();onX();if(arrived===cur&&!pop)return;arrived=cur;
- const h=$('.hero',page(cur));P=[];emit=RATE[fxk=FXKIND[cur]];h.append(fx);measure(page(cur));onY(page(cur));
- h.classList.remove('go','pop');void h.offsetWidth;h.classList.add('go');if(pop)h.classList.add('pop');run();
-}
-let jumping=false;
-function openDay(i,from){
- closeSheet();if(tab!=='trip')showTab('trip');
- if(i===cur){page(i).scrollTo({top:0,behavior:'smooth'});return}
- page(i).scrollTop=0;
- if(Math.abs(i-cur)===1){pager.scrollTo({left:i*pager.clientWidth,behavior:'smooth'});return}
- const go=pop=>{jumping=true;setCur(i);mount();pager.style.scrollSnapType='none';pager.scrollLeft=i*pager.clientWidth;pager.style.scrollSnapType='';onX();jumping=false;clearTimeout(settle);arrive(pop)};
- const app=$('#app').getBoundingClientRect(),r=(from||$('#strip')).getBoundingClientRect(),x=r.left+r.width/2-app.left,y=clamp(r.top+r.height/2,0,app.height),I=$('#iris');
- I.style.setProperty('--ic',PAL[i][0]);
- I.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${app.height*1.25}px at ${x}px ${y}px)`}],{duration:380,easing:'cubic-bezier(.5,0,.6,1)',fill:'forwards'}).finished.then(()=>{go(true);I.animate([{clipPath:`circle(${app.height*1.25}px at 50% 0px)`},{clipPath:'circle(0px at 50% 0px)'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'})});
-}
+/*PLAYBACK*/
+const {pager,page,arrive,openDay,run,size}=playback;
+function buildDays(){pager.innerHTML=Array.from({length:ND+1},(_,i)=>`<article class="day" data-i="${i}" style="${vars(i)}" aria-label="${i?dstr(i-1)+DAYS[i-1][0]:'出發總覽'}">${i?dayHTML(i):coverHTML()}</article>`).join('');playback.pagesChanged()}
+function rebuild(i){const p=page(i),y=p.scrollTop;const t=document.createElement('div');t.innerHTML=i?dayHTML(i):coverHTML();$('.sheet',p).replaceWith($('.sheet',t));$$('.pre',p).forEach(e=>e.classList.remove('pre'));p.scrollTop=y;playback.sheetChanged(i)}
 function buildStrip(){
  $('#strip .hs').innerHTML=`<button data-page="0" aria-label="出發總覽">${ic('home')}<small class="f">總覽</small></button>`+DAYS.map((x,d)=>`<button data-page="${d+1}" class="${S['day'+d]?'fin':''}${today()===d?' now':''}" aria-label="${dstr(d)}，${x[0]}"><small>${wk(d)}</small><b>${dt(d).getUTCDate()}</b><u class="ok">${ic('check')}</u></button>`).join('');
+ playback.stripChanged();
 }
+// E22 的進度與獎勵從這裡接入，播放只接收換過的行程內容。
 function toggleStop(id,el){
  const [d,k]=id.split('_').map(Number),key='s'+id,on=!S[key];S[key]=on;const li=el.closest('.stop');
  li.classList.toggle('done',on);el.setAttribute('aria-checked',on);el.innerHTML=ic(on?'check':DAYS[d][6][k][3]);$('.stamp',li)?.remove();
@@ -334,17 +274,17 @@ function toast(s){const t=$('#toast');t.textContent=s;if(dlg.open)dlg.append(t);
 function showTab(n){
  const same=n===tab;tab=n;$('#blob').style.setProperty('--k',TABS.indexOf(n));
  $$('#dock button').forEach(b=>b.dataset.go===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- const col=n==='trip'?PAL[cur]:TAB[n];if(same){theme(col);return}
+ const col=n==='trip'?PAL[cur]:TAB[n];if(same){playback.theme(col);return}
  TABS.forEach(t=>{const v=$('#'+t);v.hidden=t!==n;v.classList.toggle('in',t===n)});$('#strip').hidden=n!=='trip';
  if(n==='prep')lastDone=-1;if(n==='cash')shown=0;
- if(n==='trip'){pager.scrollLeft=cur*pager.clientWidth;onX();rebuild(cur);rebuild(0);mount();run()}else{({food:renderFood,book:renderBook,prep:renderPrep,cash:renderCash})[n]();$('#'+n).scrollTop=0;mount()}
- void $('#'+n).offsetWidth;theme(col);
+ if(n!=='trip'){({food:renderFood,book:renderBook,prep:renderPrep,cash:renderCash})[n]();$('#'+n).scrollTop=0}
+ playback.tabChanged(col);
 }
 const ACT={
  draw:b=>draw(b),addcost:addCost,close:closeSheet,pick:()=>$('#pick').click(),backup:openBackup,
  rmtk:async b=>{if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent='再按一次就移除';return}await tdb('delete',sheetKey);have.delete(sheetKey);openTk(sheetKey)},
  exp:()=>copy(JSON.stringify(S)),
- imp:()=>{try{const o=JSON.parse($('#imp').value);if(!o||typeof o!=='object'||Array.isArray(o))throw 0;if(o.k!==KEY){toast('這是舊行程的資料，不能用在新行程');return}if(o.exp)o.exp=o.exp.filter(e=>e&&Number.isFinite(e.a)&&e.d>=0&&e.d<ND);S=o;save();buildDays();buildStrip();mount();closeSheet();toast('還原好了')}catch{toast('內容不完整，請重新複製一次')}}
+ imp:()=>{try{const o=JSON.parse($('#imp').value);if(!o||typeof o!=='object'||Array.isArray(o))throw 0;if(o.k!==KEY){toast('這是舊行程的資料，不能用在新行程');return}if(o.exp)o.exp=o.exp.filter(e=>e&&Number.isFinite(e.a)&&e.d>=0&&e.d<ND);S=o;save();buildDays();buildStrip();playback.mount();closeSheet();toast('還原好了')}catch{toast('內容不完整，請重新複製一次')}}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a,[data-act]');
@@ -385,19 +325,19 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='pick')putTk(e.target.files[0]);if(e.target.dataset.save==='people'){S.people=clamp(Math.floor(+e.target.value)||1,1,99);save();const y=$('#cash').scrollTop;renderCash();$('#cash').scrollTop=y}});
 document.addEventListener('keydown',e=>{if(tab!=='trip'||dlg.open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const n={ArrowRight:1,ArrowLeft:-1}[e.key];if(n&&cur+n>=0&&cur+n<=ND){e.preventDefault();openDay(cur+n)}});
-const fitU=()=>setU(parseFloat(getComputedStyle($('.hero')).height));
-addEventListener('resize',()=>{SZ.clear();fitU();if(tab==='trip'){pager.scrollLeft=cur*pager.clientWidth;measure(page(cur));onX();onY(page(cur))}});
 
 $$('[data-ic]').forEach(e=>{e.outerHTML=ic(e.dataset.ic)});$('#bpl').innerHTML=BOOTPL;
-buildDays();buildStrip();for(const k in POSE)motion(k);fitU();
-cur=inTrip()?today()+1:0;jumping=true;setCur(cur);mount();pager.scrollLeft=cur*pager.clientWidth;jumping=false;syncT();
+buildDays();buildStrip();playback.start(inTrip()?today()+1:0);syncT();
 function live(){
- const c=$('.stop.cur',page(cur));if(inTrip()&&c){measure(page(cur));setTimeout(()=>page(cur).scrollTo({top:c.offsetTop+$('.line',page(cur)).offsetTop-parseFloat(getComputedStyle($('.hero',page(cur))).top)-$('.hero',page(cur)).offsetHeight-14,behavior:'smooth'}),1500)}}
-const ready=document.fonts?.ready||Promise.resolve();
+ const c=$('.stop.cur',page(cur));if(inTrip()&&c){setTimeout(()=>page(cur).scrollTo({top:c.offsetTop+$('.line',page(cur)).offsetTop-parseFloat(getComputedStyle($('.hero',page(cur))).top)-$('.hero',page(cur)).offsetHeight-14,behavior:'smooth'}),1500)}}
 setTimeout(()=>{$('#boot').classList.add('bye');arrive(true);live();setTimeout(()=>{$('#boot')?.remove();if(!S.hi){S.hi=1;save();toast('左右滑換天，點畫面有驚喜')}},650)},1050);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='trip'&&!dlg.open&&document.activeElement?.tagName!=='TEXTAREA'){buildStrip();setCur(cur);rebuild(cur)}});
+
+// E23 的離線入口。換圖後，後續掛載一律從更新過的 DATA.img 取圖。
+function startOffline(){
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(DATA.webp){const i=new Image;i.src=DATA.img.t1;i.decode().catch(async()=>{try{
  const w=await(await fetch(DATA.webp)).json(),m=new Map(Object.entries(DATA.img).map(([k,v])=>[v,w[k]]));
  DATA.img=w;AURL={};for(let i=0;i<=ND;i++)rebuild(i);for(const e of document.images)if(m.has(e.src))e.src=m.get(e.src);
  if(self.caches){const c=await caches.open('old-phone');if(!await c.match(DATA.webp)){await c.add(DATA.webp);for(const q of await c.keys())if(!q.url.endsWith(DATA.webp))c.delete(q)}}}catch{}})}
+}
+startOffline();

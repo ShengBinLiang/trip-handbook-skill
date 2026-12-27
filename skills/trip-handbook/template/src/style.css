@@ -9,7 +9,7 @@ html{height:100%;-webkit-text-size-adjust:100%;color-scheme:light}
 @property --bg{syntax:'<color>';inherits:false;initial-value:#04424b}
 body{margin:0;height:100dvh;overflow:hidden;background:var(--bg);color:var(--deep);
  font:500 17px/1.6 var(--f);
- --main:#14b8b4;--deep:#04424b;--pop:#ff7a3d;transition:--bg .6s;
+ --main:#14b8b4;--deep:#04424b;--pop:#ff7a3d;
  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--spring:cubic-bezier(.3,1.7,.5,1);--out:cubic-bezier(.2,.8,.2,1)}
 .th{color:var(--deep);transition:--main .6s,--deep .6s,--pop .6s;--tint:color-mix(in srgb,var(--main) 13%,#fff);--line:color-mix(in srgb,var(--main) 30%,#fff);--soft:color-mix(in srgb,var(--deep) 78%,#fff)}
 h1,h2,h3,h4,.f,button,.btn{font-family:var(--f);font-weight:900}
@@ -22,7 +22,10 @@ a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
 h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .ic{display:inline-block;flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-#app{position:relative;height:100%;max-width:520px;margin:auto;overflow:hidden;background:color-mix(in srgb,var(--bg) 13%,#fff);transition:--bg .6s;
+/* 保留原來的混色與時間，讓兩個沒有子節點的底色層各自重畫。 */
+#back,#paper{position:absolute;inset:0;pointer-events:none;transition:--bg .6s;background:var(--bg)}
+#paper{background:color-mix(in srgb,var(--bg) 13%,#fff)}
+#app{position:relative;height:100%;max-width:520px;margin:auto;overflow:hidden;
  --H:clamp(410px,62dvh,600px);--u:calc(var(--H)/1080);--h:calc(var(--st) + clamp(152px,23dvh,200px))}
 .view{position:absolute;inset:0;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:calc(var(--sb) + 112px)}
 .view.in{animation:viewin .5s var(--out)}
@@ -40,7 +43,7 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 #strip .ok{display:none;position:absolute;right:-3px;top:-3px;width:18px;height:18px;border-radius:50%;background:var(--pop);color:#fff;place-items:center;font-size:12px}#strip .fin .ok{display:grid}
 #strip button.now::before{content:"";position:absolute;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--pop);animation:pulse 1.3s infinite}
 @keyframes pulse{50%{transform:scale(1.7);opacity:.5}}
-.hero{position:sticky;z-index:5;top:calc(var(--h) - var(--H));height:var(--H);overflow:hidden;background:var(--d);color:#fff;isolation:isolate;touch-action:pan-x pan-y}
+.hero{position:sticky;z-index:5;top:calc(var(--h) - var(--H));height:var(--H);overflow:hidden;contain:layout paint;background:var(--d);color:#fff;isolation:isolate;touch-action:pan-x pan-y}
 .scene{position:absolute;inset:0;transform:translateY(calc(var(--q,0)*(var(--H) - var(--h))*.42)) scale(calc(1 - var(--q,0)*.12));transform-origin:50% 60%}
 .L{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;will-change:transform}
 .L img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none}

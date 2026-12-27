@@ -11,6 +11,7 @@
     "src/art.js",
     "src/icons.js",
     "src/motion.js",
+    "src/playback.js",
     "src/shell.html",
     "src/sprites.js",
     "src/style.css",

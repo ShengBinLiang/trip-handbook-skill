@@ -1,0 +1,152 @@
+// node --test test/playback.test.js。用合成的捲動、時鐘與尺寸對照實際手冊程式，畫格時間另由 swipe.py 量。
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
+const {readFileSync}=require('node:fs'),{join}=require('node:path');
+const source=name=>readFileSync(join(__dirname,'../src',name+'.js'),'utf8');
+
+function book(days=5){
+ const timers=new Map(),anims=[],events={},counts={width:0,style:0,query:0,transform:0};
+ let width=400,height=500,frame,serial=0,fx;
+ const listen=(k,f)=>(events[k]??=[]).push(f),fire=k=>events[k].forEach(f=>f());
+ const nodes={},pages=[],buttons=[];
+ function element(name){
+  const classes=new Set(),attrs={},parts={},listeners={};
+  return {name,parts,attrs,dataset:{},children:[],scrollLeft:0,scrollTop:0,isConnected:true,
+   classList:{add:(...a)=>a.forEach(k=>classes.add(k)),remove:(...a)=>a.forEach(k=>classes.delete(k)),
+    contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)},
+   style:{setProperty(k,v){this[k]=v},set transform(v){counts.transform++;this.value=v},get transform(){return this.value}},
+   get clientWidth(){if(name==='#pager')counts.width++;return width},get clientHeight(){return height},
+   offsetHeight:700,offsetWidth:46,offsetTop:200,offsetLeft:0,
+   setAttribute:(k,v)=>attrs[k]=v,removeAttribute:k=>delete attrs[k],
+   getBoundingClientRect:()=>({top:10,left:20,width,height}),getContext:()=>ctx,
+   addEventListener:(k,f)=>listeners[k]=f,scroll:()=>listeners.scroll(),
+   scrollTo(o){this.target=o},animate(frames,options){anims.push({frames,...options});return {finished:Promise.resolve()}},
+   replaceWith(){},remove(){},append(child){if(child===fx)fx.parentNode=this;else if(typeof child==='string')this.textContent+=child;else this.children.push(child)},
+   get firstChild(){return this.children[0]},get childNodes(){return this.children},
+   querySelector(s){return parts[s]??=element(s)},
+   querySelectorAll(s){
+    if(s==='.L'){counts.query++;return parts['.scene'].children}
+    if(s==='img'||s.startsWith('img['))return parts.images||[];
+    return [];
+   },
+   set innerHTML(html){
+    if(name!=='.scene')return;
+    this.children=Array.from(html.matchAll(/class="L" data-z="([^"]+)"/g),m=>Object.assign(element('L'),{dataset:{z:m[1]}}));
+    parts.images=Array.from(html.matchAll(/<img [^>]*>/g),([tag])=>Object.assign(element('img'),{
+     src:tag.match(/src="([^"]*)"/)?.[1],dataset:{layer:tag.match(/data-layer="([^"]*)"/)?.[1]},decode:()=>Promise.resolve()}));
+   }};
+ }
+ const ctx={setTransform(){},clearRect(){},beginPath(){},arc(){},fill(){}};
+ const get=s=>nodes[s]??=element(s),pager=get('#pager'),strip=get('#strip .hs');
+ for(let i=0;i<=days;i++){
+  const p=element('day'),b=element('button');p.dataset.i=b.dataset.page=String(i);b.offsetLeft=14+i*52;
+  p.parts['.hero']=element('hero');p.parts['.scene']=element('.scene');p.parts['.cap']=element('cap');
+  if(!i)p.querySelector=s=>s==='.line'?null:p.parts[s]??=element(s);
+  pages.push(p);buttons.push(b);
+ }
+ pager.children=pages;strip.children=buttons;
+ const doc={body:get('body'),head:element('head'),addEventListener:listen,
+  querySelector:s=>s==='.hero'?pages[0].parts[s]:get(s),
+  querySelectorAll:s=>({'.day':pages,'#strip button':buttons,'.th':[get('#strip'),get('#dock')]})[s]||[],
+  createElement:s=>s==='canvas'?(fx=element('fx')):element(s)};
+ const pal=pages.map((_,i)=>['#12345'+i,'#23456'+i,'#34567'+i]);
+ const DATA={trip:{start:'2000-01-01',hero:'島',key:'synthetic',tz:8,hotels:[]},
+  source:{food:[],maps:[],booking:[],todo:[],costs:[]},flights:[],luggage:[],
+  days:pages.slice(1).map(()=>['島','塔',0,0,0,'風',[['早','船','','船']]]),
+  cfg:{pal,refs:{},ride:[],fx:pages.map(()=>'mote')},meta:{sky:[0,0,1920,1080]},img:{sky:'data:image/png;base64,AA=='}};
+ const context=vm.createContext({DATA,document:doc,navigator:{},performance:{now:()=>0},devicePixelRatio:3,
+  localStorage:{getItem:()=>'{"hi":1}'},addEventListener:listen,IntersectionObserver:class{observe(){}},
+  getComputedStyle(){counts.style++;return {height:height+'px',top:'-300px'}},
+  requestAnimationFrame(f){frame=f;return 1},clearTimeout:id=>timers.delete(id),
+  setTimeout(f,ms){timers.set(++serial,{f,ms});return serial},
+  ic:()=>'',rider:()=>'',stk:()=>'',pieceHTML:()=>'',albumHTML:()=>'',BOOTPL:'',DISH:'',SPR:{}});
+ const evaluate=code=>vm.runInContext(code,context);
+ function tick(ms){
+  const matches=[...timers].filter(([,t])=>t.ms===ms);
+  assert.equal(matches.length,1);const [id,t]=matches[0];timers.delete(id);t.f();
+ }
+ const scenes=source('motion') + '\n' + [
+  'const MADE={},SC=Array.from({length:ND+1},()=>({layers:[["sky",at(960),-.4],"#"]}));',
+  'POSE.walk={sec:2.25,n:12,f:t=>({foot:legWalk(t,{A:25,S:[[-20,85],[38,87]],len:89,lift:15})})};'
+ ].join('\n');
+ let code=source('app').replace('/*SCENES*/',()=>scenes);
+ if(code.includes('/*PLAYBACK*/'))code=code.replace('/*PLAYBACK*/',()=>source('playback'));
+ evaluate(code);tick(1050);frame(0);
+ function check(i){
+  assert.equal(buttons.findIndex(b=>b.attrs['aria-current']==='date'),i);
+  assert.equal(fx.parentNode,pages[i].parts['.hero']);
+  assert.equal(get('meta[name=theme-color]').content,pal[i][1]);
+  pages.forEach((p,j)=>{
+   assert.equal(p.classList.contains('near'),i===j);
+   assert.equal(p.parts['.hero'].classList.contains('off'),i!==j);
+   assert.equal(p.parts['.scene'].children.length,Math.abs(j-i)<=1?2:0);
+  });
+ }
+ return {pages,buttons,pager,anims,fx,counts,evaluate,check,tick,fire,doc,frame:t=>frame(t),
+  resize(w,h){width=w;height=h;fire('resize');frame(100)},
+  scroll(x,t=100){pager.scrollLeft=x*width;pager.scroll();frame(t)}};
+}
+
+test('連續換日、折返與停滑，日期先換，粒子等最後一次 110 ms 才換頁',()=>{
+ const b=book();b.check(0);
+ b.scroll(.49);assert.equal(b.buttons[0].attrs['aria-current'],'date');
+ b.scroll(.5);assert.equal(b.buttons[1].attrs['aria-current'],'date');
+ assert.equal(b.fx.parentNode,b.pages[0].parts['.hero']);
+ b.scroll(.3);b.scroll(1);b.scroll(1.8);b.scroll(2);b.tick(110);b.check(2);
+ assert.equal(b.pages[2].parts['.hero'].classList.contains('pop'),false);
+ b.scroll(1);b.tick(110);b.check(1);
+ b.evaluate('openDay(0)');assert.equal(b.pager.target.behavior,'smooth');assert.equal(b.pager.target.left,0);
+});
+test('跨頁圓形轉場和彈出時序，切換分頁後回到同一天',async()=>{
+ const b=book();b.evaluate('openDay(4)');await Promise.resolve();
+ assert.deepEqual(b.anims.map(a=>[a.duration,a.easing]),[[380,'cubic-bezier(.5,0,.6,1)'],[480,'cubic-bezier(.2,.8,.2,1)']]);
+ b.check(4);assert.equal(b.pager.scrollLeft,1600);
+ assert.ok(b.pages[4].parts['.hero'].classList.contains('pop'));
+ b.evaluate("showTab('food')");assert.ok(b.pages[4].parts['.hero'].classList.contains('off'));
+ b.evaluate("showTab('trip')");b.check(4);
+ b.doc.hidden=true;b.fire('visibilitychange');b.doc.hidden=false;b.fire('visibilitychange');b.check(4);
+});
+test('旋轉重算頁寬、粒子畫布與軌道，保留動作週期、腳底及 px 精度',()=>{
+ const b=book(1);b.scroll(1);b.tick(110);b.resize(360,420);b.check(1);
+ assert.deepEqual([b.pager.scrollLeft,b.fx.width,b.fx.height],[360,720,840]);
+ const p=b.pages[1];p.scrollTop=150;p.scroll();
+ assert.equal(p.parts['.hero'].style['--q'],'0.500');assert.equal(p.parts['.rail'].style['--y'],(150+420*.56-222)+'px');
+ assert.equal(b.evaluate('motion("walk")("foot")'),'animation:walk-foot 2.25s linear infinite');
+ const frames=b.doc.head.firstChild.textContent.split('@keyframes walk-foot{')[1].split('}}')[0];
+ const points=[...frames.matchAll(/translate\(0.0000px,([-\d.]+)px\) rotate\(([-\d.]+)deg\)/g)];
+ assert.equal(points.length,13);
+ for(const [,y,r] of points.slice(0,7)){
+  const rad=r*Math.PI/180,sole=Math.max(-20*Math.sin(rad)+85*Math.cos(rad),38*Math.sin(rad)+87*Math.cos(rad));
+  assert.ok(Math.abs(+y*1080/420+sole-89)<.01);
+ }
+});
+test('四十格橫滑的鏡頭、前後景視差和標題位移',t=>{
+ const b=book();for(const k in b.counts)b.counts[k]=0;
+ for(let i=1;i<=40;i++){
+  const x=i/40,time=i*16;b.scroll(x,time);
+  const cur=Math.round(x),p=b.pages[cur],o=(cur-x)*400;
+  assert.equal(p.parts['.cap'].style.transform,'translate3d('+(o*.45).toFixed(1)+'px,0,0)');
+  for(const l of p.parts['.scene'].children)
+   assert.equal(l.style.transform,'translate3d('+((o+Math.sin(time/2600)*60)*l.dataset.z).toFixed(1)+'px,0,0)');
+ }
+ t.diagnostic(JSON.stringify(b.counts));
+});
+test('未停滑就露出的場景須有圖，來回多次只留下當頁與相鄰頁',()=>{
+ const b=book(),resident=()=>b.pages.filter(p=>p.parts['.scene'].firstChild);
+ for(const x of [1.2,2.2,3.8,4.4,3.1,1.8,.3]){
+  b.scroll(x);
+  assert.ok(resident().length<=3);
+  for(const i of [Math.floor(x),Math.ceil(x)]){
+   const s=b.pages[i].parts['.scene'];
+   assert.equal(s.parts.images[0].src,'data:image/png;base64,AA==');
+  }
+ }
+ b.scroll(0);b.tick(110);b.check(0);
+});
+test('隱藏行程時改尺寸，回來保留捲動位置及軌道，維持動作取樣',()=>{
+ const b=book();b.scroll(1);b.tick(110);
+ const p=b.pages[1];p.scrollTop=150;p.scroll();
+ b.evaluate("showTab('food')");b.resize(360,420);b.evaluate("showTab('trip')");b.frame(140);
+ b.check(1);assert.deepEqual([p.scrollTop,b.pager.scrollLeft,b.fx.width,b.fx.height],[150,360,720,840]);
+ assert.equal(p.parts['.rail'].style['--y'],(150+420*.56-222)+'px');
+ assert.ok(b.doc.head.firstChild.textContent.includes('@keyframes walk-foot'));
+});
