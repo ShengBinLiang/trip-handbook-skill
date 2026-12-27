@@ -13,7 +13,7 @@ function book(days=5,example=false){
   const classes=new Set(),attrs={},parts={},listeners={};
   return {name,parts,attrs,dataset:{},children:[],scrollLeft:0,scrollTop:0,isConnected:true,
    classList:{add:(...a)=>a.forEach(k=>classes.add(k)),remove:(...a)=>a.forEach(k=>classes.delete(k)),
-    contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)},
+    contains:k=>classes.has(k),toggle:(k,on=!classes.has(k))=>on?classes.add(k):classes.delete(k)},
    style:{setProperty(k,v){properties[k]=(properties[k]||0)+1;this[k]=v},set transform(v){counts.transform++;this.value=v},get transform(){return this.value}},
    get clientWidth(){if(name==='#pager')counts.width++;return width},get clientHeight(){return height},
    offsetHeight:700,offsetWidth:46,offsetTop:200,offsetLeft:0,
@@ -224,4 +224,12 @@ test('換新圖層時，新的先墊好才拿掉舊的，被滑動打斷就留�
  assert.equal(s.children.length,2);assert.notEqual(s.children[0],old[0]);
  assert.equal(s.children[0].style.opacity,'');assert.equal(s.children[1],old[1]);
  b.frame(200);assert.match(s.children[0].style.transform,/^translate3d\(/);
+});
+test('場景換完，下方行程與選單也重畫，沒停穩就不做',()=>{
+ const b=book(),on=e=>e.classList.contains('redraw');
+ b.scroll(2);b.tick(110);b.tick(160);b.tick(60);b.tick(50);
+ assert.ok(!on(b.pages[2]));
+ b.scroll(2.1);b.scroll(2);b.tick(110);b.tick(160);b.tick(50);
+ for(let i=0;i<9&&!on(b.pages[2]);i++){b.tick(90);b.tick(34)}
+ assert.ok(on(b.pages[2]));assert.ok(!on(b.pages[1]));
 });

@@ -211,6 +211,8 @@ const playback=(()=>{
  }
  /* 停下後分批做，擠在同一格會頓一下：其他天逐一定格，視差分層併起來，當天場景再逐層換新。
     一次一層，因為整景一起換時新舊兩份圖同時佔記憶體，又會卡住。都做完還閒著，就把剩下的天放好。 */
+ // 場景以外也會缺圖，重掛又會閃。切換一個看不見的外框，瀏覽器就會原地重畫，畫好前舊的還在。
+ const redraw=p=>{for(const e of [p,$('#strip'),$('#dock')])e.classList.toggle('redraw')};
  function rest(){
   clearTimeout(calm);dropSpare();
   const near=[...mounted.keys()].filter(i=>i!==cur&&!moves.frozen(views[i].scene));
@@ -224,7 +226,7 @@ const playback=(()=>{
    const heal=()=>{
     if(!on())return;
     const l=layers.shift(),item=l&&v.layers.find(x=>x.el===l);
-    if(!l){calm=setTimeout(ahead,180);return}
+    if(!l){redraw(v.p);calm=setTimeout(ahead,180);return}
     if(!item){heal();return}
     const c=moves.copy(l,roots());
     if(!c){layers.push(l);calm=setTimeout(heal,34);return}
