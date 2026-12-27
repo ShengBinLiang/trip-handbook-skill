@@ -20,7 +20,8 @@ const playback=(()=>{
  function pagesChanged(){
   mounted.clear();needsFit=true;
   views=Array.from(pager.children,(p,i)=>{
-   const v={i,p,hero:$('.hero',p),cap:$('.cap',p),scene:$('.scene',p),layers:[]};
+   // 頁首的 --q 已預設為 0，首次橫滑不用讓場景子樹再繼承一次。
+   const v={i,p,hero:$('.hero',p),q:'0.000',cap:{el:$('.cap',p)},scene:$('.scene',p),layers:[]};
    const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('pre');io.unobserve(e.target)}}),{root:p,rootMargin:'0px 9999px -7% 9999px'});
    $$('.pre',p).forEach(e=>io.observe(e));
    p.addEventListener('scroll',()=>onY(v,p.scrollTop),{passive:true});
@@ -107,11 +108,12 @@ const playback=(()=>{
  function paint(v,dx){for(const l of v.layers)move(l,dx*l.z)}
  function position(from,withCamera){
   const x=left/width;
-  for(let i=Math.max(0,Math.ceil(x-1.05));i<=Math.min(ND,x+1.05);i++){
+  // 整頁對齊時備好左右兩景，滑動中只更新露出的頁面。
+  for(let i=Math.max(0,Math.ceil(x-1));i<=Math.min(ND,x+1);i++){
    const v=views[i],dx=(i-x)*width;
    // 橫滑時目前頁交給同一格的鏡頭寫一次，其他頁維持原本的視差。
    if(withCamera||i!==cur)paint(v,dx+(i===from?cam:0));
-   v.cap.style.transform='translate3d('+(dx*.45).toFixed(1)+'px,0,0)';
+   move(v.cap,dx*.45);
   }
  }
  function camera(t){

@@ -44,8 +44,14 @@ function award(d){
  const a=$('#award');thm(a,TH);const end=()=>{a.classList.add('bye');setTimeout(()=>a.remove(),300)};a.onclick=e=>{e.stopPropagation();end()};
  [[.2,.4],[.8,.4],[.5,.25]].forEach(([x,y],i)=>setTimeout(()=>confetti(innerWidth*x,innerHeight*y,all?120:60,1.3),700+i*190));setTimeout(end,all?5200:3400);
 }
+// 每天各等最後一次勾滿 700 ms。取消只撤掉當天還沒開始的演出。
+const pendingAwards=new Map();
 function updateAlbum({d,k,on,done,dayChanged}){
- if(dayChanged&&done)setTimeout(()=>award(d),700);
+ if(dayChanged){
+  clearTimeout(pendingAwards.get(d));
+  pendingAwards.delete(d);
+  if(done)pendingAwards.set(d,setTimeout(()=>{pendingAwards.delete(d);award(d)},700));
+ }
  const pc=$('.piece',page(d+1));if(pc)pc.outerHTML=pieceHTML(d,on?k:-1);
  if(BOOK2&&$('#album'))$('#album').outerHTML=albumHTML();
 }

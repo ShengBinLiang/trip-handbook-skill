@@ -115,7 +115,7 @@ const pillM=i=>`<button class="pill" data-mp="${i}">${ic('target')}<span>${esc(M
 const fT=(i,k)=>S[k+i]||'--:--';
 const pillP=i=>`<button class="pill ${S['dep'+i]?'ok':''}" data-go="book" data-pass="${i}">${ic('plane-departure')}<span>${FL[i][1]} 飛 ${FL[i][3]}<small>${S['dep'+i]?esc(S['dep'+i])+' 起飛'+(S['arr'+i]?'，'+esc(S['arr'+i])+' 抵達':''):'還沒填起飛時間'}</small></span>${ic('chevron-right')}</button>`;
 function stopHTML(d,k){
- const [time,title,text,icon,loc]=DAYS[d][6][k],x=X[d+'-'+k]||{},done=S[`s${d}_${k}`],c=curStop(d),isCur=c===k,isNext=today()===d&&k===c+1;
+ const [time,title,text,icon,loc]=DAYS[d][6][k],x=X[d+'-'+k]||{},done=gotStop(d,k),c=curStop(d),isCur=c===k,isNext=today()===d&&k===c+1;
  const pills=[...(x.p!=null?[pillP(x.p)]:[]),...(x.b||[]).map(pillB),...(x.m||[]).map(pillM),...(x.f||[]).map(pillF)].join('');
  return `<li class="stop pre${done?' done':''}${isCur?' cur':''}" data-k="${k}"><button class="node" role="checkbox" aria-checked="${!!done}" aria-label="${esc(title)}，標記完成" data-stop="${d}_${k}">${ic(done?'check':icon)}</button><div>${isCur?'<span class="flag">現在</span>':isNext?'<span class="flag">下一站</span>':''}<time>${time}</time><h3>${title}</h3><p>${text}</p>${loc?`<div class="acts">${navBtn(cityOf(d,k),loc)}${taxiBtn(loc)}</div>`:''}${pills?`<div class="pills">${pills}</div>`:''}</div>${done?stampArt('完成'):''}</li>`;
 }
@@ -150,18 +150,18 @@ const {pager,page,arrive,openDay,run,size}=playback;
 function buildDays(){pager.innerHTML=Array.from({length:ND+1},(_,i)=>`<article class="day" data-i="${i}" style="${vars(i)}" aria-label="${i?dstr(i-1)+DAYS[i-1][0]:'出發總覽'}">${i?dayHTML(i):coverHTML()}</article>`).join('');playback.pagesChanged()}
 function rebuild(i){const p=page(i),y=p.scrollTop;const t=document.createElement('div');t.innerHTML=i?dayHTML(i):coverHTML();$('.sheet',p).replaceWith($('.sheet',t));$$('.pre',p).forEach(e=>e.classList.remove('pre'));p.scrollTop=y;playback.sheetChanged(i)}
 function buildStrip(){
- $('#strip .hs').innerHTML=`<button data-page="0" aria-label="出發總覽">${ic('home')}<small class="f">總覽</small></button>`+DAYS.map((x,d)=>`<button data-page="${d+1}" class="${S['day'+d]?'fin':''}${today()===d?' now':''}" aria-label="${dstr(d)}，${x[0]}"><small>${wk(d)}</small><b>${dt(d).getUTCDate()}</b><u class="ok">${ic('check')}</u></button>`).join('');
+ $('#strip .hs').innerHTML=`<button data-page="0" aria-label="出發總覽">${ic('home')}<small class="f">總覽</small></button>`+DAYS.map((x,d)=>`<button data-page="${d+1}" class="${markedDay(d)?'fin':''}${today()===d?' now':''}" aria-label="${dstr(d)}，${x[0]}"><small>${wk(d)}</small><b>${dt(d).getUTCDate()}</b><u class="ok">${ic('check')}</u></button>`).join('');
  playback.stripChanged();
 }
-// E22 的進度與獎勵從這裡接入，播放只接收換過的行程內容。
 function toggleStop(id,el){
- const [d,k]=id.split('_').map(Number),key='s'+id,on=!S[key];S[key]=on;const li=el.closest('.stop');
- li.classList.toggle('done',on);el.setAttribute('aria-checked',on);el.innerHTML=ic(on?'check':DAYS[d][6][k][3]);$('.stamp',li)?.remove();
- if(on){li.insertAdjacentHTML('beforeend',stampArt('完成').replace('"stamp"','"stamp hit"'));burst(el,34)}
- const all=DAYS[d][6].every((_,j)=>S[`s${d}_${j}`]);
- if(all!==!!S['day'+d]){S['day'+d]=all;$('#strip .hs').children[d+1].classList.toggle('fin',all);
-  rebuild(0);if(all)setTimeout(()=>award(d),700)}
- const pc=$('.piece',page(d+1));if(pc)pc.outerHTML=pieceHTML(d,on?k:-1);if(BOOK2&&$('#album'))$('#album').outerHTML=albumHTML();save();
+ toggleProgress(id,change=>{
+  const {d,k,on,done,dayChanged}=change,li=el.closest('.stop');
+  li.classList.toggle('done',on);el.setAttribute('aria-checked',on);
+  el.innerHTML=ic(on?'check':DAYS[d][6][k][3]);$('.stamp',li)?.remove();
+  if(on){li.insertAdjacentHTML('beforeend',stampArt('完成').replace('"stamp"','"stamp hit"'));burst(el,34)}
+  if(dayChanged){$('#strip .hs').children[d+1].classList.toggle('fin',done);rebuild(0)}
+  updateAlbum(change);
+ });
 }
 
 let fMode='eat',fCity='全部',q='',spinning=false;
@@ -332,12 +332,4 @@ function live(){
  const c=$('.stop.cur',page(cur));if(inTrip()&&c){setTimeout(()=>page(cur).scrollTo({top:c.offsetTop+$('.line',page(cur)).offsetTop-parseFloat(getComputedStyle($('.hero',page(cur))).top)-$('.hero',page(cur)).offsetHeight-14,behavior:'smooth'}),1500)}}
 setTimeout(()=>{$('#boot').classList.add('bye');arrive(true);live();setTimeout(()=>{$('#boot')?.remove();if(!S.hi){S.hi=1;save();toast('左右滑換天，點畫面有驚喜')}},650)},1050);
 
-// E23 的離線入口。換圖後，後續掛載一律從更新過的 DATA.img 取圖。
-function startOffline(){
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
-if(DATA.webp){const i=new Image;i.src=DATA.img.t1;i.decode().catch(async()=>{try{
- const w=await(await fetch(DATA.webp)).json(),m=new Map(Object.entries(DATA.img).map(([k,v])=>[v,w[k]]));
- DATA.img=w;AURL={};for(let i=0;i<=ND;i++)rebuild(i);for(const e of document.images)if(m.has(e.src))e.src=m.get(e.src);
- if(self.caches){const c=await caches.open('old-phone');if(!await c.match(DATA.webp)){await c.add(DATA.webp);for(const q of await c.keys())if(!q.url.endsWith(DATA.webp))c.delete(q)}}}catch{}})}
-}
-startOffline();
+/*OFFLINE*/

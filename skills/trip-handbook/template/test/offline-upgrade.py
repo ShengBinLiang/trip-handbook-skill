@@ -1,7 +1,7 @@
 """python -B test/offline-upgrade.py [--no-browser] [--source inline|preview|built]
 
-inline 跑拆分前基準，preview 只在記憶體替新版換上 offline.js。
-接合後用預設 built，直接驗證建置器交付的兩版成品。全程只用虛構旅程。
+預設 built 直接驗證建置器交付的兩版成品。inline 兩版都用拆分前的離線程式，
+preview 只把舊版換回拆分前的程式。全程只用虛構旅程。
 """
 import argparse
 import json
@@ -124,25 +124,28 @@ def versions(root, source):
     # make.build 也會產生 t1.svg 等縮圖。圖層優先讀 SVG，改測點陣圖時須一起移除。
     for svg in (project / 'lay').glob('*.svg'):
         svg.unlink()
+    script = read(ENGINE / 'src/offline.js')
     if source != 'built':
-        app = read(ENGINE / 'src/app.js')
+        from join import previous
+        previous(root / 'engine')
+        app = read(root / 'engine/src/app.js')
         inline = app[app.index("if('serviceWorker' in navigator"):]
-    script = inline if source == 'inline' else read(ENGINE / 'src/offline.js')
     sites = []
     # 只換測資的天色，讓同一個 trip.key 有兩份不同的 HTML 和 WebP 雜湊。
     for name, angle in [('old', 0), ('new', 90)]:
         Image.linear_gradient('L').rotate(angle).convert('RGB').save(project / 'lay/sky.webp')
         book = Project(project)
         dest = root / name
-        if name == 'new' and source == 'preview':
+        expected = script
+        if source == 'inline' or (source == 'preview' and name == 'old'):
             app, shell, css = book.sources()
-            require(app.endswith(inline), '找不到舊版接合點')
-            preview = app[:-len(inline)] + script
+            require(app.count(script) == 1, '找不到離線接合點')
+            expected = inline
+            preview = app.replace(script, inline, 1)
             subprocess.run(['node', '--check'], input=preview.encode(), check=True)
             book.sources = lambda: (preview, shell, css)
         package(book, dest)
         html = read(dest / 'index.html')
-        expected = inline if name == 'old' and source != 'built' else script
         require(html.count(expected.strip()) == 1 and html.count('navigator.serviceWorker.register(') == 1,
                 '離線程式未內嵌或重複註冊')
         trip = book.data['trip']
@@ -159,7 +162,7 @@ def versions(root, source):
         sites.append(Version(dest, cache, webp))
     old, new = sites
     require(old.cache != new.cache and old.webp != new.webp, '新舊版測資必須不同')
-    for test, code in [(CLIENT, script), (WORKER, read(new.root / 'sw.js'))]:
+    for test, code in [(CLIENT, inline if source == 'inline' else script), (WORKER, read(new.root / 'sw.js'))]:
         subprocess.run(['node', '--unhandled-rejections=strict', '-e', test], input=code.encode(), check=True)
     print(source, old.cache, new.cache, old.webp, new.webp)
     return old, new

@@ -23,7 +23,7 @@ a{color:inherit;text-decoration:none}
 h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .ic{display:inline-block;flex:none;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 /* 保留原來的混色與時間，讓兩個沒有子節點的底色層各自重畫。 */
-#back,#paper{position:absolute;inset:0;pointer-events:none;transition:--bg .6s;background:var(--bg)}
+#back,#paper{position:absolute;inset:0;pointer-events:none;transition:background-color .6s;background:var(--bg)}
 #paper{background:color-mix(in srgb,var(--bg) 13%,#fff)}
 #app{position:relative;height:100%;max-width:520px;margin:auto;overflow:hidden;
  --H:clamp(410px,62dvh,600px);--u:calc(var(--H)/1080);--h:calc(var(--st) + clamp(152px,23dvh,200px))}
@@ -35,9 +35,11 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 #pager::-webkit-scrollbar,.hs::-webkit-scrollbar,.day::-webkit-scrollbar{display:none}
 .day{flex:0 0 100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;position:relative;scrollbar-width:none;overscroll-behavior-y:contain;
  --main:var(--m);--deep:var(--d);--pop:var(--p);--tint:color-mix(in srgb,var(--m) 13%,#fff);--line:color-mix(in srgb,var(--m) 32%,#fff);--soft:color-mix(in srgb,var(--d) 78%,#fff);background:var(--tint);color:var(--d)}
-#strip{position:absolute;z-index:20;top:0;left:0;right:0;padding:calc(var(--st) + 8px) 0 8px;pointer-events:none}
+/* 翻頁只在用色的地方做轉場。若在 .th 插值，三個繼承色會讓整排按鈕逐格重算、反覆重設背景轉場。 */
+#strip{position:absolute;z-index:20;top:0;left:0;right:0;padding:calc(var(--st) + 8px) 0 8px;pointer-events:none;transition:none}
 #strip .hs{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 14px;pointer-events:auto}
-#strip button{position:relative;flex:0 0 46px;height:56px;border-radius:17px;color:#fff;background:color-mix(in srgb,var(--deep) 62%,transparent);display:grid;align-content:center;justify-items:center;line-height:1.05;transition:transform .45s var(--spring),background .3s,color .3s}
+#strip button{position:relative;flex:0 0 46px;height:56px;border-radius:17px;color:#fff;background:color-mix(in srgb,var(--deep) 62%,transparent);display:grid;align-content:center;justify-items:center;line-height:1.05;transition:transform .45s var(--spring),background-color .3s,color .3s}
+#strip .ok,#strip button.now::before{transition:background-color .6s}
 #strip small{font-size:13px}#strip b{font-size:21px}
 #strip button[aria-current]{background:#fff;color:var(--deep);transform:scale(1.08)}
 #strip .ok{display:none;position:absolute;right:-3px;top:-3px;width:18px;height:18px;border-radius:50%;background:var(--pop);color:#fff;place-items:center;font-size:12px}#strip .fin .ok{display:grid}
@@ -62,11 +64,12 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .cap p{text-shadow:0 1px 12px var(--d)}.cap h2{text-shadow:none}
 .cap p{font-weight:600;font-size:16px;margin-bottom:4px;opacity:calc(1 - var(--q,0)*2.4)}
 .fx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-.go .num span{animation:drop .9s var(--spring) both;animation-delay:calc(var(--i)*70ms)}
-.go .cap h2 span{animation:hop .6s var(--spring) both;animation-delay:calc(120ms + var(--i)*28ms)}
+/* 進場的終點就是原樣，只在延遲時保留起始姿勢。 */
+.go .num span{animation:drop .9s var(--spring) backwards;animation-delay:calc(var(--i)*70ms)}
+.go .cap h2 span{animation:hop .6s var(--spring) backwards;animation-delay:calc(120ms + var(--i)*28ms)}
 @keyframes drop{from{transform:translateY(-130%) rotate(-14deg)}}
 @keyframes hop{from{transform:translateY(26px) scale(.6);opacity:0}}
-.pop .L{animation:popup .95s var(--spring) both;animation-delay:calc(var(--o)*75ms)}
+.pop .L{animation:popup .95s var(--spring) backwards;animation-delay:calc(var(--o)*75ms)}
 @keyframes popup{from{translate:0 70%;opacity:0}40%{opacity:1}}
 .sway{animation:sway 5.4s linear infinite;transform-origin:var(--ox,50%) var(--oy,0%)}
 .sway.big{animation-duration:3.6s}
@@ -93,6 +96,8 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .strip{animation:strip var(--t) linear infinite}@keyframes strip{to{transform:translateX(calc(var(--w)*-1*var(--u)))}}
 .bank{animation:bank 7s ease-in-out infinite alternate;transform-origin:0 100%}@keyframes bank{from{transform:rotate(2.4deg)}to{transform:rotate(-3.4deg)}}
 .off *,.off{animation-play-state:paused!important}
+/* 場景由 .off 控制，離頁時另暫停內頁裝飾。 */
+.day.zz .nextday .ic,.day.zz .flag,.day.zz .piece.got svg{animation-play-state:paused!important}
 .sheet{overflow-x:clip;padding:4px 18px calc(var(--sb) + 116px)}
 .lead{display:flex;gap:12px;align-items:flex-start;background:var(--d);color:#fff;border-radius:22px;padding:15px 17px;font-size:16px;line-height:1.55}
 .lead{align-items:center;padding-left:12px}.lead .stk{width:64px;height:64px;flex:none;margin:-14px 0 -8px -2px;overflow:visible;animation:ring 3.4s 1.2s infinite;transform-origin:50% 90%}
@@ -218,10 +223,10 @@ input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--deep) 76%
 .cost span{font:500 16px/1.4 var(--f);flex:1}.cost b{font-size:17px;white-space:nowrap}
 details.card>summary{display:flex;gap:10px;align-items:center;list-style:none;min-height:40px;cursor:pointer;font:900 18px/1.3 var(--f)}details.card>summary::-webkit-details-marker{display:none}
 summary b{margin-left:auto;white-space:nowrap}
-#dock{position:absolute;z-index:30;left:12px;right:12px;bottom:calc(var(--sb) + 10px);height:70px;border-radius:26px;background:var(--deep);display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 6px 22px color-mix(in srgb,var(--deep) 45%,transparent)}
+#dock{position:absolute;z-index:30;left:12px;right:12px;bottom:calc(var(--sb) + 10px);height:70px;border-radius:26px;background:var(--deep);display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 6px 22px color-mix(in srgb,var(--deep) 45%,transparent);transition:background-color .6s,box-shadow .6s,color .6s}
 #dock button{position:relative;z-index:1;color:#fff;display:grid;align-content:center;justify-items:center;gap:3px;font-size:14px;line-height:1.1}
 #dock .ic{font-size:25px;transition:transform .5s var(--spring)}
-#dock [aria-current]{color:var(--deep)}#dock [aria-current] .ic{transform:translateY(-2px) scale(1.14) rotate(-7deg)}
+#dock [aria-current]{color:inherit}#dock [aria-current] .ic{transform:translateY(-2px) scale(1.14) rotate(-7deg)}
 #blob{position:absolute;top:7px;bottom:7px;left:0;width:20%;padding:0 5px;transform:translateX(calc(var(--k,0)*100%));transition:transform .55s var(--spring)}
 #blob::before{content:"";display:block;height:100%;border-radius:20px;background:#fff}
 dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:520px;max-height:90dvh;border:0;padding:0;border-radius:30px 30px 0 0;background:var(--tint);color:var(--deep);overflow:auto;overscroll-behavior:contain}
@@ -241,7 +246,7 @@ dialog.taxi .grab{background:#fff;height:calc(var(--st) + 60px);padding-top:var(
 .taxi .to{font:900 clamp(44px,15vw,66px)/1.16 var(--taxi);overflow-wrap:anywhere}
 .taxi .ad{font:700 clamp(25px,7.6vw,32px)/1.4 var(--taxi)}
 .tix{width:100%;border-radius:18px;background:#fff}
-#toast{position:absolute;z-index:60;left:50%;bottom:calc(var(--sb) + 94px);translate:-50% 0;background:var(--deep);color:#fff;font:900 16px/1.35 var(--f);padding:13px 19px;border-radius:17px;opacity:0;transform:translateY(24px) scale(.8);transition:.4s var(--spring),--main .6s,--deep .6s,--pop .6s;pointer-events:none;width:max-content;max-width:86%}
+#toast{position:absolute;z-index:60;left:50%;bottom:calc(var(--sb) + 94px);translate:-50% 0;background:var(--deep);color:#fff;font:900 16px/1.35 var(--f);padding:13px 19px;border-radius:17px;opacity:0;transform:translateY(24px) scale(.8);transition:opacity .4s var(--spring),transform .4s var(--spring),background-color .6s;pointer-events:none;width:max-content;max-width:86%}
 #toast.on{opacity:1;transform:none}
 #party{position:fixed;inset:0;width:100%;height:100%;z-index:90;pointer-events:none}
 #iris{position:absolute;inset:0;z-index:19;background:var(--ic);clip-path:circle(0 at 50% 0);pointer-events:none}

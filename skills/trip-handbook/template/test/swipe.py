@@ -1,4 +1,4 @@
-"""python test/swipe.py <建置資料夾> [--cpu-rate 6]
+"""python test/swipe.py <建置資料夾> [--cpu-rate 6] [--verify | --diagnose] [--out 報告.json]
 
 原速、CPU 降速各量兩種尺寸，相鄰頁面來回各五次。瀏覽器模擬不等於手機實測。
 """
@@ -119,6 +119,73 @@ def compare(root, cpu_rate=DEFAULT_CPU_RATE):
     return results
 
 
+def verify(results):
+    slow = [results[size]['throttled'] for size in SIZES]
+    require(all(r['cpu_rate'] == 6 for r in slow), '驗收須用六倍降速')
+    rows = [route for r in slow for route in r['routes']]
+    worst = max(row['p95_ms'] for row in rows)
+    count = sum(row['over_50ms'] for row in rows)
+    print(f'降速六倍，{len(rows)} 條路徑，最高 P95 {worst} ms，超過 50 ms 共 {count} 格', file=sys.stderr)
+    require(worst < 50 and count <= 10, '翻頁未達標')
+
+
+# 另開一輪量測。觀察器和 getAnimations 不進正式的畫格測試。
+PROBE = """
+window.__tripMeasure=(k,d)=>(window.ms[k]??=[]).push(d);
+function resetProbe(){
+  window.ms={};window.writes={};window.transitions={};
+}
+resetProbe();
+const count=(obj,k)=>obj[k]=(obj[k]||0)+1;
+new MutationObserver(rs=>{
+  for(const {target:e} of rs)count(writes,e.id || e.classList[0] || e.localName);
+}).observe(document,{subtree:true,attributes:true,attributeFilter:['style']});
+document.addEventListener('transitionrun',e=>{
+  const root=e.target.closest('#strip,#dock,#toast,#back,#paper');
+  if(root)count(transitions,root.id+' '+e.propertyName);
+});
+window.census=()=>{
+  const running={},paused={};
+  for(const a of document.getAnimations()){
+    if(a.effect.getTiming().iterations!==Infinity)continue;
+    count(a.playState==='paused'?paused:running,a.animationName);
+  }
+  return {running,paused};
+};
+"""
+
+
+def diagnose(root, cpu_rate):
+    with handset('s25') as (page, errors):
+        page.add_init_script(PROBE)
+        digest = open_site(page, root)
+        go_day(page, 0)
+        session = page.context.new_cdp_session(page)
+        session.send('Performance.enable')
+        session.send('Emulation.setCPUThrottlingRate', {'rate': cpu_rate})
+
+        def metrics():
+            return {m['name']: m['value'] for m in session.send('Performance.getMetrics')['metrics']}
+
+        rows = []
+        try:
+            for pair in routes(page.locator('#pager > .day').count()-1):
+                animations = page.evaluate('() => {resetProbe();return census()}')
+                before = metrics()
+                gaps = page.evaluate(SWIPE, list(pair))
+                after = metrics()
+                detail = page.evaluate('() => ({ms,writes,transitions})')
+                costs = {k: round((after[k]-before[k])*1000, 2)
+                         for k in ('LayoutDuration', 'RecalcStyleDuration', 'ScriptDuration')}
+                phases = {k: dict(count=len(v), max_ms=round(max(v), 2)) for k, v in detail.pop('ms').items()}
+                rows.append(dict(pair=pair, animations=animations, costs_ms=costs, phases=phases,
+                                 **stats(gaps), **detail))
+                require(not errors, f'{pair} 程式錯誤 {errors}')
+        finally:
+            session.detach()
+        return dict(sha256=digest, size=SIZES['s25'], cpu_rate=cpu_rate, routes=rows)
+
+
 class SwipeTest(unittest.TestCase):
     """不開瀏覽器的對照測試：python -B -m unittest discover -s test -p swipe.py"""
 
@@ -185,6 +252,15 @@ class SwipeTest(unittest.TestCase):
             with self.assertRaises(argparse.ArgumentTypeError):
                 slowdown(value)
 
+    def test_slow_gate(self):
+        def report(worst, count):
+            row = dict(p95_ms=worst, over_50ms=count)
+            return {size: dict(throttled=dict(cpu_rate=6, routes=[row])) for size in SIZES}
+        verify(report(49.9, 5))
+        for result in (report(50, 0), report(49.9, 6)):
+            with self.assertRaises(RuntimeError):
+                verify(result)
+
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
@@ -192,5 +268,16 @@ if __name__ == '__main__':
     parser.add_argument('root', type=built)
     parser.add_argument('--cpu-rate', type=slowdown, default=DEFAULT_CPU_RATE,
                         help='CPU 降速倍率，預設 %(default)s，另保留原速 1 倍')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--verify', action='store_true', help='輸出報告後檢查六倍降速門檻')
+    mode.add_argument('--diagnose', action='store_true', help='S25 單輪分段量測，不作為驗收成績')
+    parser.add_argument('--out', type=Path, help='另存 UTF-8 JSON')
     args = parser.parse_args()
-    print(json.dumps(compare(args.root, args.cpu_rate), indent=2, ensure_ascii=False))
+    result = diagnose(args.root, args.cpu_rate) if args.diagnose else compare(args.root, args.cpu_rate)
+    report = json.dumps(result, indent=2, ensure_ascii=False)
+    if args.out:
+        args.out.write_text(report+'\n', encoding='utf-8')
+    else:
+        print(report)
+    if args.verify:
+        verify(result)

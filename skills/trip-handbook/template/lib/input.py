@@ -117,8 +117,10 @@ class Project:
                 scenes += 'const MADE={};\n'
             art = engine('icons.js') + engine('art.js') + own('stickers.js') + engine('sprites.js')
             scenes = engine('motion.js') + own('character.js') + scenes
+            app = app.replace('/*ART*/', art, 1).replace('/*SCENES*/', scenes, 1)
+            app = app.replace('/*ALBUM*/', engine('progress.js') + '\n' + engine('album.js'), 1)
             app = app.replace('/*PLAYBACK*/', engine('playback.js'), 1)
-            app = app.replace('/*ART*/', art, 1).replace('/*SCENES*/', scenes, 1).replace('/*ALBUM*/', engine('album.js'), 1)
+            app = app.replace('/*OFFLINE*/', engine('offline.js'), 1)
             if self.data['trip'].get('look') == 'flat':
                 css += engine('theme-flat.css')
             css += own('style.css')

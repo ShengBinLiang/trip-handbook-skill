@@ -3,8 +3,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const {readFileSync}=require('node:fs'),{join}=require('node:path');
 const source=name=>readFileSync(join(__dirname,'../src',name+'.js'),'utf8');
 
-function book(days=5){
+function book(days=5,example=false){
  const timers=new Map(),anims=[],events={},counts={width:0,style:0,query:0,transform:0};
+ const properties={};
  let width=400,height=500,frame,serial=0,fx;
  const listen=(k,f)=>(events[k]??=[]).push(f),fire=k=>events[k].forEach(f=>f());
  const nodes={},pages=[],buttons=[];
@@ -13,7 +14,7 @@ function book(days=5){
   return {name,parts,attrs,dataset:{},children:[],scrollLeft:0,scrollTop:0,isConnected:true,
    classList:{add:(...a)=>a.forEach(k=>classes.add(k)),remove:(...a)=>a.forEach(k=>classes.delete(k)),
     contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)},
-   style:{setProperty(k,v){this[k]=v},set transform(v){counts.transform++;this.value=v},get transform(){return this.value}},
+   style:{setProperty(k,v){properties[k]=(properties[k]||0)+1;this[k]=v},set transform(v){counts.transform++;this.value=v},get transform(){return this.value}},
    get clientWidth(){if(name==='#pager')counts.width++;return width},get clientHeight(){return height},
    offsetHeight:700,offsetWidth:46,offsetTop:200,offsetLeft:0,
    setAttribute:(k,v)=>attrs[k]=v,removeAttribute:k=>delete attrs[k],
@@ -46,7 +47,7 @@ function book(days=5){
  pager.children=pages;strip.children=buttons;
  const doc={body:get('body'),head:element('head'),addEventListener:listen,
   querySelector:s=>s==='.hero'?pages[0].parts[s]:get(s),
-  querySelectorAll:s=>({'.day':pages,'#strip button':buttons,'.th':[get('#strip'),get('#dock')]})[s]||[],
+  querySelectorAll:s=>({'.day':pages,'#strip button':buttons,'.th':['#strip','#dock','#toast','#dlg','#prep','#food','#book','#cash'].map(get)})[s]||[],
   createElement:s=>s==='canvas'?(fx=element('fx')):element(s)};
  const pal=pages.map((_,i)=>['#12345'+i,'#23456'+i,'#34567'+i]);
  const DATA={trip:{start:'2000-01-01',hero:'島',key:'synthetic',tz:8,hotels:[]},
@@ -64,11 +65,14 @@ function book(days=5){
   const matches=[...timers].filter(([,t])=>t.ms===ms);
   assert.equal(matches.length,1);const [id,t]=matches[0];timers.delete(id);t.f();
  }
- const scenes=source('motion') + '\n' + [
+ // 五日示範只取合成場景的圖層順序與尺寸，圖片仍是記憶體內的空白測資。
+ const demo=name=>readFileSync(join(__dirname,'../../../../examples/setouchi-closeup',name),'utf8');
+ if(example)DATA.meta=JSON.parse(demo('meta.json'));
+ const scenes=source('motion') + '\n' + (example?demo('character.js')+'\n'+demo('scenes.js'):[
   'const MADE={},SC=Array.from({length:ND+1},()=>({layers:[["sky",at(960),-.4],"#"]}));',
   'POSE.walk={sec:2.25,n:12,f:t=>({foot:legWalk(t,{A:25,S:[[-20,85],[38,87]],len:89,lift:15})})};'
- ].join('\n');
- let code=source('app').replace('/*SCENES*/',()=>scenes);
+ ].join('\n'));
+ let code=source('app').replace('/*SCENES*/',()=>scenes).replace('/*ALBUM*/',()=>source('progress'));
  if(code.includes('/*PLAYBACK*/'))code=code.replace('/*PLAYBACK*/',()=>source('playback'));
  evaluate(code);tick(1050);frame(0);
  function check(i){
@@ -81,7 +85,7 @@ function book(days=5){
    assert.equal(p.parts['.scene'].children.length,Math.abs(j-i)<=1?2:0);
   });
  }
- return {pages,buttons,pager,anims,fx,counts,evaluate,check,tick,fire,doc,frame:t=>frame(t),
+ return {pages,buttons,pager,anims,fx,counts,properties,evaluate,check,tick,fire,doc,frame:t=>frame(t),
   resize(w,h){width=w;height=h;fire('resize');frame(100)},
   scroll(x,t=100){pager.scrollLeft=x*width;pager.scroll();frame(t)}};
 }
@@ -141,6 +145,39 @@ test('未停滑就露出的場景須有圖，來回多次只留下當頁與相�
   }
  }
  b.scroll(0);b.tick(110);b.check(0);
+});
+test('五日示範來回十段，逐格比對可見圖層、標題與停滑時序',t=>{
+ const b=book(5,true),layers=[],motions=[];
+ let from=0,time=0;
+ for(const k in b.properties)b.properties[k]=0;
+ b.counts.transform=0;
+ for(const to of [1,2,3,4,5,4,3,2,1,0]){
+  if(from===layers.length){
+   const html=b.evaluate('sceneHTML('+from+')');
+   layers.push(b.pages[from].parts['.scene'].children.length);
+   motions.push((html.match(/class="(?:sail|shim|swell|sway|breathe|row)"|animation:spin /g)||[]).length);
+  }
+  for(let j=1;j<=40;j++){
+   const x=from+(to-from)*j/40,before=Math.round(from+(to-from)*(j-1)/40);
+   b.scroll(x,time+=16);
+   const cur=Math.round(x);
+   assert.equal(b.buttons[cur].attrs['aria-current'],'date');
+   assert.equal(b.fx.parentNode,b.pages[from].parts['.hero']);
+   for(const i of new Set([Math.floor(x),Math.ceil(x)])){
+    const p=b.pages[i].parts,dx=(i-x)*400;
+    assert.equal(p['.cap'].style.transform,'translate3d('+(dx*.45).toFixed(1)+'px,0,0)');
+    for(const layer of p['.scene'].children){
+     const camera=i===cur?Math.sin(time/2600)*60:i===before?Math.sin((time-16)/2600)*60:0;
+     assert.equal(layer.style.transform,'translate3d('+((dx+camera)*layer.dataset.z).toFixed(1)+'px,0,0)');
+    }
+   }
+  }
+  b.tick(110);
+  assert.equal(b.fx.parentNode,b.pages[to].parts['.hero']);
+  assert.equal(b.pages[to].parts['.hero'].classList.contains('off'),false);
+  from=to;
+ }
+ t.diagnostic(JSON.stringify({layers,motions,transform:b.counts.transform,properties:b.properties}));
 });
 test('隱藏行程時改尺寸，回來保留捲動位置及軌道，維持動作取樣',()=>{
  const b=book();b.scroll(1);b.tick(110);
