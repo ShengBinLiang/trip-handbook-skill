@@ -205,10 +205,10 @@ test('停下後相鄰兩天併回平面，再橫滑立刻還原視差，當天�
  assert.deepEqual([0,1,2,3,4].map(flat),[true,false,false,false,true]);
  for(const i of [2,3])assert.match(style(i),/^translate3d\(/);
 });
-test('滑過一半就放再下一天，閒著時把每天都放好',()=>{
+test('停到位就放再下一天，閒著時把每天都放好',()=>{
  const b=book(),has=i=>!!b.pages[i].parts['.scene'].firstChild;
  assert.deepEqual([0,1,2].map(has),[true,true,false]);
- b.scroll(.6);b.tick(undefined);assert.ok(has(2));
+ b.scroll(.6);assert.equal(has(2),false);b.scroll(.998);b.tick(40);assert.ok(has(2));
  b.scroll(1);b.tick(110);b.tick(160);assert.ok(has(3));
  for(let i=0;i<20&&b.wait();i++)b.tick(b.wait());
  assert.ok(b.pages.every((_,j)=>has(j)));b.check(1);

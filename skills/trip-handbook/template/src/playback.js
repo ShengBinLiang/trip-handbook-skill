@@ -70,7 +70,7 @@ const playback=(()=>{
  const pager=$('#pager'),page=i=>pager.children[i],strip=$('#strip .hs');
  const sizes=new Map(),mounted=new Map();
  let views=[],centers=[],width=1,left=0,cam=0,raf=0,lastT=0,settle=0,arrived=-1;
- let needsFit=true,flat=false,calm=0,spare=null;
+ let needsFit=true,flat=false,calm=0,spare=null,due=false;
  const roots=()=>[views[cur].p,$('#strip')];
  // 量測時在載入前設 window.__tripMeasure=(區段,毫秒)=>{...}。一般播放不建立時間記錄。
  const begin=()=>globalThis.__tripMeasure?performance.now():null;
@@ -150,6 +150,8 @@ const playback=(()=>{
   for(let d=1;d<=far;d++)for(const i of [cur+d,cur-d])if(views[i]&&!mounted.has(i)){load(i);return true}
   return false;
  }
+ // 再下一天等這頁停到位、或手指又碰到螢幕才放。滑到一半就放，第一次經過那天會頓一下。
+ function more(ms){if(due){due=false;setTimeout(()=>{if(tab==='trip')loadNext(1)},ms)}}
  function fold(v,again){
   const o=v.i-cur,f=o!==0&&(flat||Math.abs(o)>1);
   if(v.flat===f&&!again)return;
@@ -260,8 +262,8 @@ const playback=(()=>{
   const t=begin(),before=cur;
   left=pager.scrollLeft;wake();
   const x=left/width,n=clamp(Math.round(x),0,ND);
-  // 滑過一半就先放再下一天。離開這一格再做，不卡住滑動。
-  if(n!==cur){select(n);views.forEach(v=>fold(v));setTimeout(()=>{if(tab==='trip')loadNext(1)})}
+  if(n!==cur){select(n);views.forEach(v=>fold(v));due=true}
+  if(Math.abs(x-n)*width<=1)more(40);
   // 還沒輪到放就露出的，馬上補。
   load(Math.floor(x));load(Math.ceil(x));
   position(before,!raf||!fx.isConnected);
@@ -316,7 +318,7 @@ const playback=(()=>{
  }
  pager.addEventListener('scroll',onX,{passive:true});
  let touch=null;
- pager.addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
+ pager.addEventListener('touchstart',e=>{touch=e.touches[0];more(0)},{passive:true});
  pager.addEventListener('touchmove',e=>{
   const x=Math.abs(e.touches[0].clientX-touch.clientX);
   if(x>4&&x>Math.abs(e.touches[0].clientY-touch.clientY))wake();
