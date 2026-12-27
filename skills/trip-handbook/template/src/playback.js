@@ -212,7 +212,16 @@ const playback=(()=>{
  /* 停下後分批做，擠在同一格會頓一下：其他天逐一定格，視差分層併起來，當天場景再逐層換新。
     一次一層，因為整景一起換時新舊兩份圖同時佔記憶體，又會卡住。都做完還閒著，就把剩下的天放好。 */
  // 場景以外也會缺圖，重掛又會閃。切換一個看不見的外框，瀏覽器就會原地重畫，畫好前舊的還在。
- const redraw=p=>{for(const e of [p,$('#strip'),$('#dock')])e.classList.toggle('redraw')};
+ // 前後天一併起來就先做，排在場景後面的話，手機上下方會空白快兩秒。場景的圖層不能這樣補，記憶體緊時整排會不見。
+ // 只挑看得到的幾塊：下方內容有好幾個螢幕高，整條一起重畫會搶光記憶體，場景反而掉一格。
+ const redraw=p=>{
+  const sheet=$('.sheet',p),h=p.clientHeight;
+  const blocks=[...sheet.children].flatMap(e=>e.matches('.line')?[...e.children]:[e]).filter(e=>{
+   if(e.matches('.rail,.ride'))return false;
+   const r=e.getBoundingClientRect();return r.bottom>0&&r.top<h;
+  });
+  for(const e of [$('.hero',p),...blocks,$('#strip'),$('#dock')])e.classList.toggle('redraw');
+ };
  function rest(){
   clearTimeout(calm);dropSpare();
   const near=[...mounted.keys()].filter(i=>i!==cur&&!moves.frozen(views[i].scene));
@@ -220,7 +229,7 @@ const playback=(()=>{
    if(tab!=='trip')return;
    if(loadNext(2)){calm=setTimeout(next,60);return}
    if(near.length){const i=near.shift();if(mounted.has(i))moves.freeze(views[i].scene);calm=setTimeout(next,50);return}
-   flat=true;views.forEach(v=>fold(v));
+   flat=true;views.forEach(v=>fold(v));redraw(views[cur].p);
    const v=views[cur],layers=[...v.scene.children],on=()=>tab==='trip'&&flat&&v===views[cur];
    const ahead=()=>{if(on()&&loadNext(ND))calm=setTimeout(ahead,180)};
    const heal=()=>{

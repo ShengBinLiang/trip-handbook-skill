@@ -65,8 +65,12 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .cap p{font-weight:600;font-size:16px;margin-bottom:4px;opacity:calc(1 - var(--q,0)*2.4)}
 .fx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 /* 進場的終點就是原樣，只在延遲時保留起始姿勢。 */
-.go .num span{animation:drop .9s var(--spring) backwards;animation-delay:calc(var(--i)*70ms)}
-.go .cap h2 span{animation:hop .6s var(--spring) backwards;animation-delay:calc(120ms + var(--i)*28ms)}
+/* 滑動換頁時字已經看得到，原地彈一下就好；從頭進場會先不見。點日期跳過來才從頭進場 */
+.go .num span{animation:bump .5s ease-out calc(var(--i)*70ms)}
+@keyframes bump{40%{translate:0 -7%}}
+.go.pop .num span{animation:drop .9s var(--spring) backwards;animation-delay:calc(var(--i)*70ms)}
+.go .cap h2 span{animation:bump .4s ease-out calc(var(--i)*28ms)}
+.go.pop .cap h2 span{animation:hop .6s var(--spring) backwards;animation-delay:calc(120ms + var(--i)*28ms)}
 @keyframes drop{from{transform:translateY(-130%) rotate(-14deg)}}
 @keyframes hop{from{transform:translateY(26px) scale(.6);opacity:0}}
 .pop .L{animation:popup .95s var(--spring) backwards;animation-delay:calc(var(--o)*75ms)}
@@ -98,7 +102,7 @@ h1,h2,.btn,.trail .d,.trail strong{-webkit-text-stroke:.012em currentColor}
 .off *,.off{animation-play-state:paused!important}
 .day.flat .L{will-change:auto}
 /* 停穩後重畫下方行程、標題和兩條選單。外框淡到看不見，只是讓瀏覽器認定這塊要重畫 */
-.redraw .cap,.redraw .hero::before,.redraw .hero::after,.redraw .sheet,.redraw .sheet :not(:focus-visible),#strip.redraw,#strip.redraw button:not(:focus-visible),#dock.redraw{outline:1px solid rgba(255,255,255,.004);outline-offset:-1px}
+.hero.redraw .cap,.hero.redraw::before,.hero.redraw::after,.sheet .redraw:not(:focus-visible),.sheet .redraw :not(:focus-visible),#strip.redraw,#strip.redraw button:not(:focus-visible),#dock.redraw{outline:1px solid rgba(255,255,255,.004);outline-offset:-1px}
 /* 場景由 .off 控制，離頁時另暫停內頁裝飾。 */
 .day.zz .nextday .ic,.day.zz .flag,.day.zz .piece.got svg{animation-play-state:paused!important}
 .sheet{overflow-x:clip;padding:4px 18px calc(var(--sb) + 116px)}

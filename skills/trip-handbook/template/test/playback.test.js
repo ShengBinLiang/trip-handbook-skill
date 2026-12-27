@@ -225,11 +225,12 @@ test('換新圖層時，新的先墊好才拿掉舊的，被滑動打斷就留�
  assert.equal(s.children[0].style.opacity,'');assert.equal(s.children[1],old[1]);
  b.frame(200);assert.match(s.children[0].style.transform,/^translate3d\(/);
 });
-test('場景換完，下方行程與選單也重畫，沒停穩就不做',()=>{
- const b=book(),on=e=>e.classList.contains('redraw');
- b.scroll(2);b.tick(110);b.tick(160);b.tick(60);b.tick(50);
- assert.ok(!on(b.pages[2]));
- b.scroll(2.1);b.scroll(2);b.tick(110);b.tick(160);b.tick(50);
- for(let i=0;i<9&&!on(b.pages[2]);i++){b.tick(90);b.tick(34)}
- assert.ok(on(b.pages[2]));assert.ok(!on(b.pages[1]));
+test('前後天併起來就先重畫下方行程與選單，場景換完再一次，沒停穩就不做',()=>{
+ const b=book(),on=i=>b.pages[i].parts['.hero'].classList.contains('redraw');
+ b.scroll(2);b.tick(110);b.tick(160);b.tick(60);
+ assert.ok(!on(2));
+ b.tick(50);assert.ok(on(2));assert.ok(!on(1));
+ b.tick(50);
+ for(let i=0;i<9&&on(2);i++){b.tick(90);b.tick(34)}
+ assert.ok(!on(2));
 });

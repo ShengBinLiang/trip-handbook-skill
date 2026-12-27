@@ -33,7 +33,8 @@ function box(n,o){
  return `${X};${o.a==='right'?'left:auto;':o.a?'right:auto;':''}top:${u(top)};width:${u(w*s)};height:${u(h*s)};right-:0`.replace(/;right-:0/,'');
 }
 // 掛載時才指定 src，避免每次都讓 HTML 剖析器讀完整的內嵌圖。
-const im=n=>`<img alt="" draggable="false" data-layer="${esc(n)}" style="width:100%;height:100%">`;
+// decoding="sync"：等圖解好才畫。預設會先畫一格沒有圖的，手機上角色會白一下
+const im=n=>`<img alt="" draggable="false" decoding="sync" data-layer="${esc(n)}" style="width:100%;height:100%">`;
 function wheel(o,W){
  const s=o.s,[x,y,d]=M[W.rim],cx=(x+d/2-o.f)*s+o.dx,cy=1080-(1080-y-d/2)*s+o.dy,D=d*s,r=W.r*s,w=W.w*s,h=W.h*s,Z='width:0;height:0;right:auto;bottom:auto';
  let c='';for(let i=0;i<W.n;i++){const a=i*2*Math.PI/W.n;c+=`<i class="cab" style="left:${u(Math.cos(a)*r-w/2)};top:${u(Math.sin(a)*r-h/2)};width:${u(w)};height:${u(h)};right:auto;bottom:auto">${im(W.cab(i))}</i>`}
